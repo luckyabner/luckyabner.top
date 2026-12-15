@@ -14,7 +14,6 @@ import Layout from "../layouts/Layout.astro";
 import { cyberHomeFeeds } from "../lib/cyberhome";
 import { fetchDoubanFeed } from "../lib/douban";
 import { fetchGitHubCalendar } from "../lib/github";
-import { formatPhotoSettings } from "../lib/photo-exif.mjs";
 import type { Photo } from "../lib/photos";
 
 const [githubData, doubanData] = await Promise.all([
@@ -26,12 +25,7 @@ const allPhotos = (catalog.photos as Photo[])
 	.filter((photo) => photo.published)
 	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
 
-const contactSheetPhotos = allPhotos.slice(0, 6);
-
-function formatShortCamera(model?: string) {
-	if (!model) return "";
-	return model.replace(/^NIKON\s+/i, "NIKON ").replace(/^DC-/i, "LUMIX ").trim();
-}
+const contactSheetPhotos = allPhotos.slice(0, 5);
 ---
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
@@ -59,18 +53,22 @@ function formatShortCamera(model?: string) {
 			</div>
 		</div>
 
-		<!-- Zone 01: GitHub Commit Calendar Hardware Console -->
-		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+		<!-- Row 1: Compact GitHub Commit Matrix (8 cols) + Listening Deck (4 cols) -->
+		<div class="sheet-row-split sheet-row-top">
+			<div class="sheet-col-main">
+				<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+			</div>
+			<div class="sheet-col-side">
+				<MusicWidget feed={cyberHomeFeeds.music} />
+			</div>
+		</div>
 
-		<!-- Zone 02 + 03 + Seal: Editorial Split -->
-		<div class="sheet-split">
-			<div class="sheet-split-main">
+		<!-- Row 2: Douban 2x2 Log (8 cols) + Zero Gen-AI Seal (4 cols) -->
+		<div class="sheet-row-split sheet-row-mid">
+			<div class="sheet-col-main">
 				<DoubanWidget data={doubanData} />
 			</div>
-
-			<div class="sheet-split-side">
-				<MusicWidget feed={cyberHomeFeeds.music} />
-
+			<div class="sheet-col-side">
 				<section class="zone zone-seal" aria-label="Zero Generative AI Intervention">
 					<div class="zone-header">
 						<div class="zone-title-wrap">
@@ -78,7 +76,7 @@ function formatShortCamera(model?: string) {
 							<span class="zone-slash" aria-hidden="true">//</span>
 							<h2 class="zone-title">NO GEN-AI</h2>
 						</div>
-						<span class="seal-edition">VERIFIED HUMAN</span>
+						<span class="seal-edition">HUMAN MADE</span>
 					</div>
 
 					<div class="seal-stage">
@@ -94,14 +92,14 @@ function formatShortCamera(model?: string) {
 							/>
 						</figure>
 						<p class="seal-caption">
-							此间影像与记录均源自真实生活与独立思考，不掺杂任何生成式 AI 内容。
+							真实记录与独立思考，无生成式 AI 参与。
 						</p>
 					</div>
 				</section>
 			</div>
 		</div>
 
-		<!-- Zone 04: Photographs Contact Sheet -->
+		<!-- Row 3: Compact 5-Frame Photographs Filmstrip (12 cols) -->
 		{
 			contactSheetPhotos.length > 0 && (
 				<section class="zone zone-gallery" aria-labelledby="contact-sheet-title">
@@ -110,30 +108,27 @@ function formatShortCamera(model?: string) {
 							<span class="zone-index">04</span>
 							<span class="zone-slash" aria-hidden="true">//</span>
 							<h2 id="contact-sheet-title" class="zone-title">PHOTOGRAPHS</h2>
-							<span class="zone-sub-tag">CONTACT SHEET</span>
+							<span class="zone-sub-tag">FILMSTRIP</span>
 						</div>
 						<a href="/photos/" class="zone-cta-button">
 							ALL {allPhotos.length} FRAMES &amp; MAP
-							<ArrowUpRight size={13} stroke-width={1.8} aria-hidden="true" />
+							<ArrowUpRight size={12} stroke-width={1.8} aria-hidden="true" />
 						</a>
 					</div>
 
-					<ol class="contact-sheet-grid" aria-label="Selected photographs">
+					<ol class="filmstrip-grid" aria-label="Selected photographs">
 						{contactSheetPhotos.map((photo, index) => {
 							const frameNo = String(index + 1).padStart(2, "0");
-							const camera = formatShortCamera(photo.exif?.model);
-							const settings = formatPhotoSettings(photo.exif);
-							const spec = [camera, settings].filter(Boolean).join(" · ");
 
 							return (
-								<li class:list={["contact-frame", { "is-lead": index === 0 }]}>
+								<li class="film-frame">
 									<a
 										href="/photos/"
-										class="contact-frame-link"
+										class="film-frame-link"
 										aria-label={photo.location?.name || photo.title || photo.alt}
 									>
 										<div
-											class="contact-frame-media"
+											class="film-frame-media"
 											style={{ "--photo-color": photo.placeholder }}
 										>
 											<img
@@ -141,19 +136,19 @@ function formatShortCamera(model?: string) {
 												width={photo.thumbnails[0].width}
 												height={photo.thumbnails[0].height}
 												alt={photo.alt}
-												loading={index === 0 ? "eager" : "lazy"}
+												loading={index < 2 ? "eager" : "lazy"}
 												decoding="async"
 											/>
-											<span class="contact-frame-badge" aria-hidden="true">
-												№ {frameNo}
+											<span class="film-frame-badge" aria-hidden="true">
+												{frameNo}
 											</span>
 										</div>
-										<div class="contact-frame-meta">
-											<span class="contact-frame-loc">
+										<div class="film-frame-meta">
+											<span class="film-frame-loc">
 												{photo.location?.name ?? photo.takenAt.slice(0, 10)}
 											</span>
-											<span class="contact-frame-spec">
-												{spec || photo.takenAt.slice(0, 10)}
+											<span class="film-frame-date">
+												{photo.takenAt.slice(2, 10).replace(/-/g, ".")}
 											</span>
 										</div>
 									</a>

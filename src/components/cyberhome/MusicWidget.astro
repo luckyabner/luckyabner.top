@@ -13,7 +13,7 @@ const track = feed.recentTrack;
 <section class="zone zone-audio" aria-labelledby="audio-deck-title">
 	<div class="zone-header">
 		<div class="zone-title-wrap">
-			<span class="zone-index">03</span>
+			<span class="zone-index">02</span>
 			<span class="zone-slash" aria-hidden="true">//</span>
 			<h2 id="audio-deck-title" class="zone-title">LISTENING</h2>
 		</div>
@@ -41,7 +41,7 @@ const track = feed.recentTrack;
 					{track.coverUrl ? (
 						<img src={track.coverUrl} alt={track.album ?? track.title} loading="lazy" />
 					) : (
-						<Disc3 size={28} stroke-width={1.4} aria-hidden="true" />
+						<Disc3 size={22} stroke-width={1.5} aria-hidden="true" />
 					)}
 				</div>
 				<div class="audio-readout">
@@ -50,20 +50,19 @@ const track = feed.recentTrack;
 						{track.artist}
 						{track.album && <span> · {track.album}</span>}
 					</p>
-					<span class="audio-channel">{feed.providerLabel}</span>
 				</div>
-				{track.url && <ArrowUpRight size={14} stroke-width={1.7} class="audio-arrow" aria-hidden="true" />}
+				{track.url && <ArrowUpRight size={13} stroke-width={1.7} class="audio-arrow" aria-hidden="true" />}
 			</a>
 		) : (
 			<div class="audio-deck-body is-standby">
 				<div class="audio-disc-bay" aria-hidden="true">
 					<div class="vinyl-ring">
-						<Disc3 size={24} stroke-width={1.4} />
+						<Disc3 size={20} stroke-width={1.5} />
 					</div>
 				</div>
 				<div class="audio-readout">
 					<p class="audio-track-title">最近听的音乐</p>
-					<p class="audio-track-sub">待接入 Last.fm / Apple Music</p>
+					<p class="audio-track-sub">Last.fm / Apple Music</p>
 					<div class="audio-vu-meter" aria-hidden="true">
 						<span></span>
 						<span></span>
