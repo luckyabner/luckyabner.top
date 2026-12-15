@@ -1,5 +1,6 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
+import { SITE_TITLE } from "../consts";
 import { projects } from "../content/projects";
 import Layout from "../layouts/Layout.astro";
 
@@ -16,14 +17,14 @@ const projectGroups = [
 ---
 
 <Layout
-	title="Projects — Abner"
-	description="My projects and toys."
+	title={`Projects — ${SITE_TITLE}`}
+	description="An archive of side projects and experiments."
 	image="/og/og-projects.png"
 >
 	<section class="content-page" aria-labelledby="projects-title">
 		<header class="page-heading">
 			<h1 id="projects-title">Projects</h1>
-			<p>A small collection of products, experiments, and useful toys.</p>
+			<p>An archive of side projects and small experiments.</p>
 		</header>
 
 		{
@@ -83,10 +84,13 @@ const projectGroups = [
 
 	.project-history-heading h2 {
 		margin: 0;
-		font-size: 1.125rem;
-		font-weight: 600;
+		font-family: var(--font-sans);
+		font-size: 0.8125rem;
+		font-weight: 500;
 		line-height: 1.4;
-		letter-spacing: -0.01em;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--subtext);
 	}
 
 	.project-history-heading p {

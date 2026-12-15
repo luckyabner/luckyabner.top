@@ -1,5 +1,6 @@
 ---
 import FormattedDate from "../components/FormattedDate.astro";
+import { SITE_TITLE } from "../consts";
 import Layout from "./Layout.astro";
 
 interface PostLink {
@@ -24,7 +25,7 @@ const {
 	date,
 	language = "zh",
 	alternateHref,
-	description = "Notes on software, ideas, and things I’m learning.",
+	description = "Personal writing and reading notes.",
 	readingTime,
 	newer,
 	older,
@@ -39,7 +40,7 @@ const tocLabel = isEnglish ? "On this page" : "目录";
 ---
 
 <Layout
-	title={`${title} — Abner`}
+	title={`${title} — ${SITE_TITLE}`}
 	description={description}
 	image="/og/og-blog.png"
 	lang={htmlLang}
@@ -50,9 +51,9 @@ const tocLabel = isEnglish ? "On this page" : "目录";
 	xDefaultHref={alternateHref ? xDefaultHref : undefined}
 >
 	<article class="article-page">
-		<a class="back-link" href={backHref} lang="en">
+		<a class="back-link" href={backHref} lang={isEnglish ? "en" : "zh-CN"}>
 			<span aria-hidden="true">←</span>
-			All posts
+			{isEnglish ? "All posts" : "全部文章"}
 		</a>
 
 		<header class="article-heading">

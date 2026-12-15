@@ -1,9 +1,10 @@
 ---
+import { SITE_TITLE } from "../consts";
 import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout
-	title="404 — Page not found"
+	title={`404 — ${SITE_TITLE}`}
 	description="This page doesn’t exist."
 	image="/og/og.png"
 >
@@ -17,6 +18,7 @@ import Layout from "../layouts/Layout.astro";
 		<nav class="not-found-links" aria-label="Recovery links">
 			<a href="/">Home</a>
 			<a href="/blog/">Blog</a>
+			<a href="/photos/">Photos</a>
 			<a href="/projects/">Projects</a>
 			<a href="/zh/blog/" lang="zh-CN">中文文章</a>
 		</nav>

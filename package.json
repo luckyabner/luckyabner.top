@@ -7,6 +7,8 @@
     "start": "astro dev",
     "build": "node scripts/check-photos.mjs && astro build",
     "preview": "astro preview",
+    "preview:cf": "wrangler dev",
+    "deploy": "pnpm run build && wrangler deploy",
     "astro": "astro",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -16,11 +18,13 @@
     "test:photos": "node --test scripts/tests/photos.test.mjs"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/mdx": "^4.3.0",
     "@astrojs/rss": "^4.0.11",
     "@astrojs/sitemap": "^3.4.0",
-    "@astrojs/vercel": "^8.1.4",
-    "@chinese-fonts/maple-mono-cn": "^2.0.0",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/noto-serif-sc": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@fontsource/maple-mono": "^5.3.0",
     "@lucide/astro": "^0.511.0",
     "@tailwindcss/vite": "^4.1.8",
@@ -42,6 +46,7 @@
     "eslint": "^9.39.0",
     "eslint-plugin-astro": "^1.4.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
-    "typescript-eslint": "^8.46.2"
+    "typescript-eslint": "^8.46.2",
+    "wrangler": "^4.173.1"
   }
 }

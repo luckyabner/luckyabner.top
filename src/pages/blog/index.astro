@@ -1,8 +1,14 @@
 ---
 import { getCollection } from "astro:content";
 import FormattedDate from "../../components/FormattedDate.astro";
+import { SITE_TITLE } from "../../consts";
 import Layout from "../../layouts/Layout.astro";
-import { getPreferredBlogPost, getReadingTime, groupBlogPosts } from "../../lib/blog";
+import {
+	getPreferredBlogPost,
+	getReadingTime,
+	groupBlogPosts,
+	groupByYear,
+} from "../../lib/blog";
 
 const posts = groupBlogPosts(await getCollection("blog"))
 	.map((group) => {
@@ -14,15 +20,18 @@ const posts = groupBlogPosts(await getCollection("blog"))
 			slug: group.slug,
 			isEnglish: post === group.en,
 			readingTime: getReadingTime(post.body),
+			year: post.data.date.getUTCFullYear(),
 		};
 	})
 	.filter((item) => item !== null)
 	.sort((a, b) => b.post.data.date.valueOf() - a.post.data.date.valueOf());
+
+const postsByYear = groupByYear(posts);
 ---
 
 <Layout
-	title="Blog — Abner"
-	description="Notes on software, ideas, and things I’m learning."
+	title={`Blog — ${SITE_TITLE}`}
+	description="Personal writing, essays, and reading notes."
 	image="/og/og-blog.png"
 	alternateHref="/zh/blog/"
 	alternateLang="zh-CN"
@@ -30,48 +39,57 @@ const posts = groupBlogPosts(await getCollection("blog"))
 >
 	<section class="content-page" aria-labelledby="blog-title">
 		<header class="page-heading">
-			<h1 id="blog-title">Blog</h1>
-			<p>Notes on software, ideas, and things I’m learning.</p>
+			<h1 id="blog-title">Writing</h1>
+			<p>Essays, reading notes, and personal thoughts.</p>
 			<a class="page-language-link" href="/zh/blog/" lang="zh-CN">
 				中文文章 <span aria-hidden="true">→</span>
 			</a>
 		</header>
 
-		<ol class="post-list">
+		<div class="post-archive">
 			{
-				posts.map((post, index) => (
-					<li class="post-list-item">
-						<a
-							href={`/blog/${post.slug}/`}
-							class="post-row"
-							aria-labelledby={`post-title-${index}${post.isEnglish ? ` post-lang-${index}` : ""}`}
-						>
-							<span class="post-row-copy">
-								<h2 id={`post-title-${index}`} lang={post.isEnglish ? "en" : "zh-CN"}>
-									{post.post.data.title}
-								</h2>
-								<span class="row-date">
-									<FormattedDate date={post.post.data.date} locale="en-US" />
-									<span aria-hidden="true"> · </span>{post.readingTime} min
-									{post.isEnglish && (
-										<>
-											<span aria-hidden="true"> · </span>
-											<span
-												id={`post-lang-${index}`}
-												class="language-mark"
-												lang="en"
-												aria-label="English"
+				postsByYear.map(([year, yearPosts]) => (
+					<section class="post-year-group" aria-labelledby={`year-${year}`}>
+						<h2 id={`year-${year}`} class="post-year-heading">{year}</h2>
+						<ol class="post-list">
+							{yearPosts.map((post, index) => (
+								<li class="post-list-item">
+									<a
+										href={`/blog/${post.slug}/`}
+										class="post-row"
+										aria-labelledby={`post-title-${year}-${index}${post.isEnglish ? ` post-lang-${year}-${index}` : ""}`}
+									>
+										<span class="post-row-title-wrap">
+											<h3
+												id={`post-title-${year}-${index}`}
+												lang={post.isEnglish ? "en" : "zh-CN"}
 											>
-												EN
+												{post.post.data.title}
+											</h3>
+											{post.isEnglish && (
+												<span
+													id={`post-lang-${year}-${index}`}
+													class="language-mark"
+													lang="en"
+													aria-label="English"
+												>
+													EN
+												</span>
+											)}
+										</span>
+										<span class="row-date">
+											<FormattedDate date={post.post.data.date} locale="en-US" />
+											<span class="row-reading-time">
+												<span aria-hidden="true"> · </span>{post.readingTime} min
 											</span>
-										</>
-									)}
-								</span>
-							</span>
-						</a>
-					</li>
+										</span>
+									</a>
+								</li>
+							))}
+						</ol>
+					</section>
 				))
 			}
-		</ol>
+		</div>
 	</section>
 </Layout>

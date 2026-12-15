@@ -1,16 +1,18 @@
 ---
+import { SITE_TITLE } from "../consts";
 import HeaderLink from "./HeaderLink.astro";
 import ThemeIcon from "./ThemeIcon.astro";
 ---
 
 <header class="site-header" lang="en">
-  <HeaderLink href="/" title="Home" class="brand-link" aria-label="Abner — Home">
+  <HeaderLink href="/" title={SITE_TITLE} class="brand-link" aria-label={`${SITE_TITLE} — Home`}>
     <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">{SITE_TITLE}</span>
   </HeaderLink>
   <nav class="site-nav" aria-label="Primary navigation">
     <HeaderLink href="/blog" title="Blog">Blog</HeaderLink>
-    <HeaderLink href="/projects" title="Projects">Projects</HeaderLink>
     <HeaderLink href="/photos" title="Photos">Photos</HeaderLink>
+    <HeaderLink href="/projects" title="Projects">Projects</HeaderLink>
     <ThemeIcon />
   </nav>
 </header>

@@ -45,6 +45,21 @@ export function getPreferredBlogPost(group: BlogGroup) {
   return group.en ?? group.zh;
 }
 
+export function groupByYear<T extends { year: number }>(items: T[]) {
+  const groups = new Map<number, T[]>();
+
+  for (const item of items) {
+    const existing = groups.get(item.year);
+    if (existing) {
+      existing.push(item);
+    } else {
+      groups.set(item.year, [item]);
+    }
+  }
+
+  return [...groups.entries()];
+}
+
 export function getPostDescription(
   body: string | undefined,
   fallback: string,

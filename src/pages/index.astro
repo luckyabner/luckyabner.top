@@ -1,11 +1,11 @@
 ---
-import { ArrowUpRight } from "@lucide/astro";
 import { getCollection } from "astro:content";
 import FormattedDate from "../components/FormattedDate.astro";
-import { projects } from "../content/projects";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+import catalog from "../data/photos.json";
 import Layout from "../layouts/Layout.astro";
 import { getPreferredBlogPost, getReadingTime, groupBlogPosts } from "../lib/blog";
+import type { Photo } from "../lib/photos";
 
 const latestPosts = groupBlogPosts(await getCollection("blog"))
 	.map((group) => {
@@ -21,55 +21,24 @@ const latestPosts = groupBlogPosts(await getCollection("blog"))
 	})
 	.filter((item) => item !== null)
 	.sort((a, b) => b.post.data.date.valueOf() - a.post.data.date.valueOf())
-	.slice(0, 3);
+	.slice(0, 8);
 
-const featuredProjects = projects
-	.filter((project) => project.status === "active")
-	.slice(0, 2);
+const recentPhotos = (catalog.photos as Photo[])
+	.filter((photo) => photo.published)
+	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id))
+	.slice(0, 4);
 ---
 
 <Layout
-	title={`${SITE_TITLE} — AI graduate student & developer`}
+	title={SITE_TITLE}
 	description={SITE_DESCRIPTION}
 	image="/og/og.png"
 >
-	<section class="home-hero" aria-labelledby="home-title">
-		<img
-			class="home-avatar"
-			src="/avatar-224.webp"
-			width="112"
-			height="112"
-			alt="Abner’s avatar"
-			loading="eager"
-			decoding="async"
-		/>
-		<div class="home-hero-copy">
-			<h1 id="home-title">
-				Hello, I’m Abner <span aria-hidden="true">👋</span>
-			</h1>
-			<p class="home-role">
-				AI graduate student · Frontend &amp; AI full-stack developer
-			</p>
-			<p class="home-tagline">
-				Where the heart leads, I ask not of east or west.
-			</p>
-			<nav class="home-links" aria-label="Elsewhere">
-				<a
-					href="https://github.com/luckyabner"
-					target="_blank"
-					rel="noreferrer"
-				>
-					GitHub <span aria-hidden="true">↗</span>
-					<span class="sr-only"> (opens in a new tab)</span>
-				</a>
-				<a href="/rss.xml">RSS</a>
-			</nav>
-		</div>
-	</section>
+	<h1 class="sr-only">{SITE_TITLE}</h1>
 
-	<section class="home-section" aria-labelledby="latest-writing">
+	<section class="home-section home-section-lead" aria-labelledby="latest-writing">
 		<div class="home-section-head">
-			<h2 id="latest-writing">Latest writing</h2>
+			<h2 id="latest-writing">Writing</h2>
 			<a href="/blog/">
 				All posts <span aria-hidden="true">→</span>
 			</a>
@@ -83,29 +52,28 @@ const featuredProjects = projects
 							class="post-row"
 							aria-labelledby={`home-post-title-${index}${post.isEnglish ? ` home-post-lang-${index}` : ""}`}
 						>
-							<span class="post-row-copy">
+							<span class="post-row-title-wrap">
 								<h3
 									id={`home-post-title-${index}`}
 									lang={post.isEnglish ? "en" : "zh-CN"}
 								>
 									{post.post.data.title}
 								</h3>
-								<span class="row-date">
-									<FormattedDate date={post.post.data.date} locale="en-US" />
+								{post.isEnglish && (
+									<span
+										id={`home-post-lang-${index}`}
+										class="language-mark"
+										lang="en"
+										aria-label="English"
+									>
+										EN
+									</span>
+								)}
+							</span>
+							<span class="row-date">
+								<FormattedDate date={post.post.data.date} locale="en-US" />
+								<span class="row-reading-time">
 									<span aria-hidden="true"> · </span>{post.readingTime} min
-									{post.isEnglish && (
-										<>
-											<span aria-hidden="true"> · </span>
-											<span
-												id={`home-post-lang-${index}`}
-												class="language-mark"
-												lang="en"
-												aria-label="English"
-											>
-												EN
-											</span>
-										</>
-									)}
 								</span>
 							</span>
 						</a>
@@ -115,38 +83,37 @@ const featuredProjects = projects
 		</ol>
 	</section>
 
-	<section class="home-section" aria-labelledby="selected-projects">
-		<div class="home-section-head">
-			<h2 id="selected-projects">Selected projects</h2>
-			<a href="/projects/">
-				All projects <span aria-hidden="true">→</span>
-			</a>
-		</div>
-		<ol class="project-list">
-			{
-				featuredProjects.map((project) => (
-					<li class="project-list-item">
-						<a
-							href={project.url}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="project-row"
-							aria-label={`Visit ${project.title} (opens in a new tab)`}
-						>
-							<span class="project-row-copy">
-								<h3>{project.title}</h3>
-								<p>{project.description}</p>
-							</span>
-							<ArrowUpRight
-								size={17}
-								stroke-width={1.5}
-								class="project-link-icon"
-								aria-hidden="true"
-							/>
-						</a>
-					</li>
-				))
-			}
-		</ol>
-	</section>
+	{
+		recentPhotos.length > 0 && (
+			<section class="home-section" aria-labelledby="recent-photos">
+				<div class="home-section-head">
+					<h2 id="recent-photos">Photos</h2>
+					<a href="/photos/">
+						All photos <span aria-hidden="true">→</span>
+					</a>
+				</div>
+				<ol class="home-photo-strip" aria-label="Recent photographs">
+					{recentPhotos.map((photo) => (
+						<li>
+							<a
+								href="/photos/"
+								class="home-photo-tile"
+								style={{ "--photo-color": photo.placeholder }}
+								aria-label={photo.title || photo.alt}
+							>
+								<img
+									src={photo.thumbnails[0].src}
+									width={photo.thumbnails[0].width}
+									height={photo.thumbnails[0].height}
+									alt={photo.alt}
+									loading="lazy"
+									decoding="async"
+								/>
+							</a>
+						</li>
+					))}
+				</ol>
+			</section>
+		)
+	}
 </Layout>

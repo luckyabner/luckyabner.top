@@ -4,6 +4,7 @@
 import "../styles/global.css";
 
 import { ClientRouter } from "astro:transitions";
+import { SITE_TITLE } from "../consts";
 
 interface Props {
   title: string;
@@ -41,7 +42,7 @@ const imageURL = new URL(image, Astro.url);
   content="width=device-width,initial-scale=1,viewport-fit=cover"
 />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#fcfaf8" />
+<meta name="theme-color" content="#faf8f4" />
 
 <script is:inline>
   (() => {
@@ -60,7 +61,7 @@ const imageURL = new URL(image, Astro.url);
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-      themeColor.setAttribute("content", isDark ? "#111111" : "#fcfaf8");
+      themeColor.setAttribute("content", isDark ? "#161513" : "#faf8f4");
     }
   })();
 </script>
@@ -95,7 +96,7 @@ const imageURL = new URL(image, Astro.url);
 
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content="Abner" />
+<meta property="og:site_name" content={SITE_TITLE} />
 <meta property="og:locale" content={locale} />
 <meta property="og:url" content={Astro.url} />
 <meta property="og:title" content={title} />
@@ -120,7 +121,7 @@ const imageURL = new URL(image, Astro.url);
 <link
   rel="alternate"
   type="application/rss+xml"
-  title="Subscribe to my blog"
+  title={`${SITE_TITLE} RSS`}
   href={new URL("/rss.xml", Astro.url)}
 />
 

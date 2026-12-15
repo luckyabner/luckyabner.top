@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap';
 
 import tailwindcss from '@tailwindcss/vite';
 
-import vercel from '@astrojs/vercel';
+import cloudflare from '@astrojs/cloudflare';
 
 import { rehypeCodeTools } from './src/plugins/rehype-code-tools.mjs';
 import { rehypeNormalizeHeadings } from './src/plugins/rehype-normalize-headings.mjs';
@@ -14,7 +14,7 @@ import photoLocator from './src/integrations/photo-locator.mjs';
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://luckyabner.top',
+	site: 'https://luckyabner.com',
 	integrations: [mdx(), sitemap(), responsiveImages(), photoLocator()],
 
 	markdown: {
@@ -37,5 +37,10 @@ export default defineConfig({
 		optimizeDeps: { exclude: ['photoswipe'] },
 	},
 
-	adapter: vercel(),
+	adapter: cloudflare({
+		imageService: 'compile',
+		platformProxy: {
+			enabled: true,
+		},
+	}),
 });

@@ -11,7 +11,7 @@ const GEOCODE_ENDPOINT = "/__photos/geocode";
 // Nominatim usage policy: identify the app, at most one request per second,
 // no autocomplete. Searches run only on submit and are cached per session.
 const NOMINATIM = "https://nominatim.openstreetmap.org/search";
-const USER_AGENT = "luckyabner.top-photo-locator/1.0 (+https://luckyabner.top)";
+const USER_AGENT = "luckyabner.com-photo-locator/1.0 (+https://luckyabner.com)";
 const geocodeCache = new Map();
 let nextGeocodeAt = 0;
 
