@@ -17,6 +17,7 @@ interface Env {
   ASSETS: { fetch: typeof fetch };
   CYBERHOME_KV?: CyberhomeKV;
   AI_USAGE_SYNC_TOKEN?: string;
+  STEAM_API_KEY?: string;
   APPLE_TEAM_ID?: string;
   APPLE_MUSIC_KEY_ID?: string;
   APPLE_MUSIC_PRIVATE_KEY?: string;
@@ -26,6 +27,7 @@ interface Env {
 interface ImportMetaEnv {
   readonly PUBLIC_CARTO_BASEMAPS_KEY?: string;
   readonly AI_USAGE_SYNC_TOKEN?: string;
+  readonly STEAM_API_KEY?: string;
   readonly APPLE_TEAM_ID?: string;
   readonly APPLE_MUSIC_KEY_ID?: string;
   readonly APPLE_MUSIC_PRIVATE_KEY?: string;
