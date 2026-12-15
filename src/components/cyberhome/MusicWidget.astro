@@ -7,12 +7,19 @@ interface Props {
 }
 
 const { data } = Astro.props;
-const track = data?.recentTrack ?? null;
+const tracks = data?.tracks.slice(0, 4) ?? [];
+const active = tracks[0] ?? null;
+const queue = tracks.slice(1, 4);
+
+function formatMeta(track: NonNullable<typeof active>) {
+	return [track.genre, track.year, track.durationText].filter(Boolean).join(" · ");
+}
 ---
 
 <section
 	class="glass-panel listening-panel"
 	aria-labelledby="listening-title"
+	style={active?.bgColor ? `--track-glow: ${active.bgColor};` : undefined}
 	data-music-widget
 >
 	<div class="panel-header">
@@ -20,74 +27,117 @@ const track = data?.recentTrack ?? null;
 			<h2 id="listening-title" class="editorial-heading">Listening</h2>
 		</div>
 		<span
-			class:list={["live-pill", track ? "is-ready" : "is-idle"]}
+			class:list={["live-pill", active ? "is-ready" : "is-idle"]}
 			data-music-status
 		>
 			<span class="live-dot" aria-hidden="true"></span>
-			<span data-music-status-text>{track ? "Apple Music" : "Standby"}</span>
+			<span data-music-status-text>{active ? "Apple Music" : "Standby"}</span>
 		</span>
 	</div>
 
-	<div class="vinyl-player-wrap" data-music-body>
+	<div class="listening-body" data-music-body>
 		{
-			track ? (
-				<div class="vinyl-player">
-					<div class="vinyl-sleeve-stack">
-						<span class="vinyl-disc" data-vinyl-disc aria-hidden="true">
-							<span class="vinyl-label"></span>
-						</span>
-						<div class="vinyl-sleeve">
-							{track.coverUrl ? (
-								<img
-									src={track.coverUrl}
-									alt={track.album ?? track.title}
-									width="64"
-									height="64"
-									loading="lazy"
-									decoding="async"
-								/>
-							) : (
-								<Music size={18} stroke-width={1.5} aria-hidden="true" />
-							)}
+			active ? (
+				<>
+					<div class="vinyl-player">
+						<div class="vinyl-sleeve-stack">
+							<span class="vinyl-disc" data-vinyl-disc aria-hidden="true">
+								<span class="vinyl-label"></span>
+							</span>
+							<div class="vinyl-sleeve">
+								{active.coverUrl ? (
+									<img
+										src={active.coverUrl}
+										alt={active.album ?? active.title}
+										width="64"
+										height="64"
+										loading="lazy"
+										decoding="async"
+									/>
+								) : (
+									<Music size={18} stroke-width={1.5} aria-hidden="true" />
+								)}
+							</div>
 						</div>
-					</div>
-					<a
-						href={track.url ?? "#"}
-						target={track.url ? "_blank" : undefined}
-						rel={track.url ? "noopener noreferrer" : undefined}
-						class="vinyl-info"
-					>
-						<p class="vinyl-title">{track.title}</p>
-						<p class="vinyl-artist">
-							{track.artist}
-							{track.album && <span> · {track.album}</span>}
-						</p>
-					</a>
-					{track.previewUrl ? (
-						<button
-							type="button"
-							class="vinyl-preview-btn"
-							data-preview-url={track.previewUrl}
-							aria-label={`Play preview of ${track.title}`}
-							title="Play 30s preview"
+
+						<a
+							href={active.url ?? "#"}
+							target={active.url ? "_blank" : undefined}
+							rel={active.url ? "noopener noreferrer" : undefined}
+							class="vinyl-info"
 						>
-							<Play size={13} stroke-width={1.8} class="icon-play" aria-hidden="true" />
-							<Pause size={13} stroke-width={1.8} class="icon-pause" aria-hidden="true" />
-						</button>
-					) : (
-						track.url && (
-							<a
-								href={track.url}
-								target="_blank"
-								rel="noopener noreferrer"
-								class="vinyl-arrow"
-								aria-label={`Open ${track.title} in Apple Music`}
+							<p class="vinyl-title">{active.title}</p>
+							<p class="vinyl-artist">{active.artist}</p>
+							{formatMeta(active) && (
+								<p class="vinyl-meta">{formatMeta(active)}</p>
+							)}
+						</a>
+
+						{active.previewUrl ? (
+							<button
+								type="button"
+								class="vinyl-preview-btn"
+								data-preview-toggle
+								aria-label={`Play preview of ${active.title}`}
+								title="Play 30s preview"
 							>
-								<ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
-							</a>
-						)
+								<Play size={13} stroke-width={1.8} class="icon-play" aria-hidden="true" />
+								<Pause size={13} stroke-width={1.8} class="icon-pause" aria-hidden="true" />
+							</button>
+						) : (
+							active.url && (
+								<a
+									href={active.url}
+									target="_blank"
+									rel="noopener noreferrer"
+									class="vinyl-arrow"
+									aria-label={`Open ${active.title} in Apple Music`}
+								>
+									<ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+								</a>
+							)
+						)}
+					</div>
+
+					<div class="vinyl-progress-track" aria-hidden="true">
+						<div class="vinyl-progress-fill" data-music-progress></div>
+					</div>
+
+					{queue.length > 0 && (
+						<ol class="music-queue" aria-label="Recently played tracks">
+							{queue.map((item) => (
+								<li>
+									<button
+										type="button"
+										class="music-queue-row"
+										data-track-id={item.id}
+										title={`Preview ${item.title} — ${item.artist}`}
+									>
+										<span class="queue-thumb">
+											{item.coverUrl ? (
+												<img
+													src={item.coverUrl}
+													alt=""
+													width="26"
+													height="26"
+													loading="lazy"
+													decoding="async"
+												/>
+											) : (
+												<Music size={12} stroke-width={1.5} aria-hidden="true" />
+											)}
+										</span>
+										<span class="queue-text">
+											<span class="queue-title">{item.title}</span>
+											<span class="queue-artist">{item.artist}</span>
+										</span>
+										<span class="queue-dur">{item.durationText ?? ""}</span>
+									</button>
+								</li>
+							))}
+						</ol>
 					)}
-				</div>
+				</>
 			) : (
 				<div class="vinyl-player is-idle">
 					<div class="vinyl-sleeve-stack" aria-hidden="true">
@@ -100,15 +150,35 @@ const track = data?.recentTrack ?? null;
 					</div>
 					<div class="vinyl-info">
 						<p class="vinyl-title">Apple Music</p>
-						<p class="vinyl-artist">Waiting for MusicKit credentials</p>
+						<p class="vinyl-artist">Standby</p>
 					</div>
 				</div>
 			)
 		}
 	</div>
+
+	<script
+		type="application/json"
+		data-music-seed
+		set:html={JSON.stringify(tracks)}
+	/>
 </section>
 
 <script>
+	interface TrackItem {
+		id: string;
+		title: string;
+		artist: string;
+		album?: string;
+		coverUrl?: string;
+		bgColor?: string;
+		genre?: string;
+		year?: string;
+		durationText?: string;
+		url?: string;
+		previewUrl?: string;
+	}
+
 	function escapeHtml(text: string): string {
 		return text
 			.replace(/&/g, "&amp;")
@@ -117,85 +187,215 @@ const track = data?.recentTrack ?? null;
 			.replace(/"/g, "&quot;");
 	}
 
-	let sharedAudio: HTMLAudioElement | null = null;
-
-	function bindPreviewButton(root: HTMLElement) {
-		const btn = root.querySelector<HTMLButtonElement>(".vinyl-preview-btn");
-		const disc = root.querySelector<HTMLElement>("[data-vinyl-disc]");
-		const pill = root.querySelector<HTMLElement>("[data-music-status]");
-		const pillText = root.querySelector<HTMLElement>("[data-music-status-text]");
-		if (!btn || btn.dataset.bound === "true") return;
-		btn.dataset.bound = "true";
-
-		const setPlaying = (playing: boolean) => {
-			btn.dataset.playing = String(playing);
-			btn.setAttribute("aria-pressed", String(playing));
-			disc?.classList.toggle("is-spinning", playing);
-			pill?.classList.toggle("is-live", playing);
-			if (pillText) pillText.textContent = playing ? "Preview" : "Apple Music";
-		};
-
-		btn.addEventListener("click", () => {
-			const url = btn.dataset.previewUrl;
-			if (!url) return;
-
-			if (sharedAudio && !sharedAudio.paused && sharedAudio.src === url) {
-				sharedAudio.pause();
-				setPlaying(false);
-				return;
-			}
-
-			if (sharedAudio) {
-				sharedAudio.pause();
-			}
-			sharedAudio = new Audio(url);
-			sharedAudio.volume = 0.7;
-			sharedAudio.addEventListener("ended", () => setPlaying(false));
-			sharedAudio.addEventListener("error", () => setPlaying(false));
-			void sharedAudio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
-		});
+	function buildMeta(t: TrackItem): string {
+		return [t.genre, t.year, t.durationText].filter(Boolean).join(" · ");
 	}
+
+	let sharedAudio: HTMLAudioElement | null = null;
 
 	function initMusicWidget() {
 		const root = document.querySelector<HTMLElement>("[data-music-widget]");
 		if (!root || root.dataset.bound === "true") return;
 		root.dataset.bound = "true";
 
-		bindPreviewButton(root);
+		const body = root.querySelector<HTMLElement>("[data-music-body]");
+		const pill = root.querySelector<HTMLElement>("[data-music-status]");
+		const pillText = root.querySelector<HTMLElement>("[data-music-status-text]");
+		const seedEl = root.querySelector<HTMLScriptElement>("[data-music-seed]");
+		if (!body) return;
 
+		let tracks: TrackItem[] = [];
+		try {
+			tracks = JSON.parse(seedEl?.textContent || "[]");
+		} catch {
+			tracks = [];
+		}
+
+		let activeId = tracks[0]?.id ?? "";
+		let isPlaying = false;
+		let progressPct = 0;
+
+		const getActive = () =>
+			tracks.find((t) => t.id === activeId) ?? tracks[0] ?? null;
+
+		const syncPlaybackVisuals = () => {
+			const btn = root.querySelector<HTMLButtonElement>("[data-preview-toggle]");
+			const disc = root.querySelector<HTMLElement>("[data-vinyl-disc]");
+			const bar = root.querySelector<HTMLElement>("[data-music-progress]");
+			if (btn) {
+				btn.dataset.playing = String(isPlaying);
+				btn.setAttribute("aria-pressed", String(isPlaying));
+			}
+			disc?.classList.toggle("is-spinning", isPlaying);
+			pill?.classList.toggle("is-live", isPlaying);
+			if (pillText) {
+				pillText.textContent = isPlaying
+					? "Preview"
+					: getActive()
+						? "Apple Music"
+						: "Standby";
+			}
+			if (bar) {
+				bar.style.width = `${progressPct}%`;
+			}
+		};
+
+		const stopAudio = () => {
+			if (sharedAudio) {
+				sharedAudio.pause();
+				sharedAudio = null;
+			}
+			isPlaying = false;
+			progressPct = 0;
+			syncPlaybackVisuals();
+		};
+
+		const playTrack = (track: TrackItem) => {
+			if (!track.previewUrl) {
+				stopAudio();
+				return;
+			}
+			if (sharedAudio) {
+				sharedAudio.pause();
+			}
+			const audio = new Audio(track.previewUrl);
+			audio.volume = 0.7;
+			sharedAudio = audio;
+			progressPct = 0;
+
+			audio.addEventListener("timeupdate", () => {
+				if (sharedAudio !== audio || !audio.duration) return;
+				progressPct = Math.min(100, (audio.currentTime / audio.duration) * 100);
+				const bar = root.querySelector<HTMLElement>("[data-music-progress]");
+				if (bar) bar.style.width = `${progressPct}%`;
+			});
+			audio.addEventListener("ended", () => {
+				if (sharedAudio !== audio) return;
+				isPlaying = false;
+				progressPct = 0;
+				syncPlaybackVisuals();
+			});
+			audio.addEventListener("error", () => {
+				if (sharedAudio !== audio) return;
+				isPlaying = false;
+				progressPct = 0;
+				syncPlaybackVisuals();
+			});
+
+			void audio
+				.play()
+				.then(() => {
+					if (sharedAudio !== audio) return;
+					isPlaying = true;
+					syncPlaybackVisuals();
+				})
+				.catch(() => {
+					isPlaying = false;
+					syncPlaybackVisuals();
+				});
+		};
+
+		const render = () => {
+			const active = getActive();
+			if (!active) return;
+
+			if (active.bgColor) {
+				root.style.setProperty("--track-glow", active.bgColor);
+			} else {
+				root.style.removeProperty("--track-glow");
+			}
+
+			if (pill) {
+				pill.classList.remove("is-idle");
+				pill.classList.add("is-ready");
+			}
+
+			const coverHtml = active.coverUrl
+				? `<img src="${escapeHtml(active.coverUrl)}" alt="${escapeHtml(active.album ?? active.title)}" width="64" height="64" loading="lazy" decoding="async" />`
+				: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+
+			const metaText = buildMeta(active);
+			const metaHtml = metaText
+				? `<p class="vinyl-meta">${escapeHtml(metaText)}</p>`
+				: "";
+
+			const controlHtml = active.previewUrl
+				? `<button type="button" class="vinyl-preview-btn" data-preview-toggle aria-label="Play preview of ${escapeHtml(active.title)}" title="Play 30s preview"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="icon-play" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="icon-pause" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>`
+				: active.url
+					? `<a href="${escapeHtml(active.url)}" target="_blank" rel="noopener noreferrer" class="vinyl-arrow" aria-label="Open in Apple Music">↗</a>`
+					: "";
+
+			const queueItems = tracks
+				.filter((t) => t.id !== active.id)
+				.slice(0, 3);
+
+			const queueHtml =
+				queueItems.length > 0
+					? `<ol class="music-queue" aria-label="Recently played tracks">${queueItems
+							.map((item) => {
+								const thumb = item.coverUrl
+									? `<img src="${escapeHtml(item.coverUrl)}" alt="" width="26" height="26" loading="lazy" decoding="async" />`
+									: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+								return `<li><button type="button" class="music-queue-row" data-track-id="${escapeHtml(item.id)}" title="Preview ${escapeHtml(item.title)} — ${escapeHtml(item.artist)}"><span class="queue-thumb">${thumb}</span><span class="queue-text"><span class="queue-title">${escapeHtml(item.title)}</span><span class="queue-artist">${escapeHtml(item.artist)}</span></span><span class="queue-dur">${escapeHtml(item.durationText ?? "")}</span></button></li>`;
+							})
+							.join("")}</ol>`
+					: "";
+
+			body.innerHTML = `<div class="vinyl-player"><div class="vinyl-sleeve-stack"><span class="vinyl-disc" data-vinyl-disc aria-hidden="true"><span class="vinyl-label"></span></span><div class="vinyl-sleeve">${coverHtml}</div></div><a href="${escapeHtml(active.url ?? "#")}" ${active.url ? 'target="_blank" rel="noopener noreferrer"' : ""} class="vinyl-info"><p class="vinyl-title">${escapeHtml(active.title)}</p><p class="vinyl-artist">${escapeHtml(active.artist)}</p>${metaHtml}</a>${controlHtml}</div><div class="vinyl-progress-track" aria-hidden="true"><div class="vinyl-progress-fill" data-music-progress></div></div>${queueHtml}`;
+
+			syncPlaybackVisuals();
+		};
+
+		root.addEventListener("click", (event) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+
+			const toggleBtn = target.closest<HTMLButtonElement>("[data-preview-toggle]");
+			if (toggleBtn) {
+				const active = getActive();
+				if (!active) return;
+				if (isPlaying && sharedAudio && !sharedAudio.paused) {
+					sharedAudio.pause();
+					isPlaying = false;
+					syncPlaybackVisuals();
+				} else if (sharedAudio && sharedAudio.src === active.previewUrl && sharedAudio.currentTime > 0 && !sharedAudio.ended) {
+					void sharedAudio.play().then(() => {
+						isPlaying = true;
+						syncPlaybackVisuals();
+					});
+				} else {
+					playTrack(active);
+				}
+				return;
+			}
+
+			const queueRow = target.closest<HTMLButtonElement>(".music-queue-row[data-track-id]");
+			if (queueRow) {
+				const nextId = queueRow.dataset.trackId;
+				const nextTrack = tracks.find((t) => t.id === nextId);
+				if (!nextTrack) return;
+				activeId = nextTrack.id;
+				render();
+				playTrack(nextTrack);
+			}
+		});
+
+		// Refresh silently from Cloudflare Edge-cached endpoint
 		fetch("/api/music.json")
 			.then((res) => (res.ok ? res.json() : null))
 			.then((fresh) => {
-				const track = fresh?.recentTrack;
-				if (!track?.title) return;
-
-				const body = root.querySelector<HTMLElement>("[data-music-body]");
-				const pill = root.querySelector<HTMLElement>("[data-music-status]");
-				const pillText = root.querySelector<HTMLElement>("[data-music-status-text]");
-				if (!body) return;
-
-				if (pill) {
-					pill.classList.remove("is-idle");
-					pill.classList.add("is-ready");
+				if (!fresh || !Array.isArray(fresh.tracks) || fresh.tracks.length === 0) return;
+				const incoming: TrackItem[] = fresh.tracks.slice(0, 4);
+				// Avoid interrupting an active preview playback if user is listening
+				if (isPlaying) return;
+				tracks = incoming;
+				if (!tracks.some((t) => t.id === activeId)) {
+					activeId = tracks[0].id;
 				}
-				if (pillText) pillText.textContent = "Apple Music";
-
-				const coverHtml = track.coverUrl
-					? `<img src="${escapeHtml(track.coverUrl)}" alt="${escapeHtml(track.album ?? track.title)}" width="64" height="64" loading="lazy" decoding="async" />`
-					: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
-
-				const controlHtml = track.previewUrl
-					? `<button type="button" class="vinyl-preview-btn" data-preview-url="${escapeHtml(track.previewUrl)}" aria-label="Play preview of ${escapeHtml(track.title)}" title="Play 30s preview"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="icon-play" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="icon-pause" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></button>`
-					: track.url
-						? `<a href="${escapeHtml(track.url)}" target="_blank" rel="noopener noreferrer" class="vinyl-arrow" aria-label="Open in Apple Music">↗</a>`
-						: "";
-
-				body.innerHTML = `<div class="vinyl-player"><div class="vinyl-sleeve-stack"><span class="vinyl-disc" data-vinyl-disc aria-hidden="true"><span class="vinyl-label"></span></span><div class="vinyl-sleeve">${coverHtml}</div></div><a href="${escapeHtml(track.url ?? "#")}" ${track.url ? 'target="_blank" rel="noopener noreferrer"' : ""} class="vinyl-info"><p class="vinyl-title">${escapeHtml(track.title)}</p><p class="vinyl-artist">${escapeHtml(track.artist)}${track.album ? `<span> · ${escapeHtml(track.album)}</span>` : ""}</p></a>${controlHtml}</div>`;
-
-				bindPreviewButton(root);
+				render();
 			})
 			.catch(() => {
-				// Keep SSR/build snapshot if offline.
+				// Keep build/SSR snapshot when offline.
 			});
 	}
 

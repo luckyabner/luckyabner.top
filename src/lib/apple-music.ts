@@ -4,9 +4,13 @@ export interface AppleMusicTrack {
 	artist: string;
 	album?: string;
 	coverUrl?: string;
+	bgColor?: string;
+	genre?: string;
+	year?: string;
+	durationMs?: number;
+	durationText?: string;
 	url?: string;
 	previewUrl?: string;
-	durationMs?: number;
 }
 
 export interface AppleMusicData {
@@ -29,10 +33,13 @@ interface RawAppleTrack {
 		name?: string;
 		artistName?: string;
 		albumName?: string;
+		genreNames?: string[];
+		releaseDate?: string;
 		durationInMillis?: number;
 		url?: string;
 		artwork?: {
 			url?: string;
+			bgColor?: string;
 		};
 		previews?: Array<{ url?: string }>;
 	};
@@ -82,7 +89,8 @@ export async function createAppleMusicDeveloperToken(
 	}
 
 	const encoder = new TextEncoder();
-	const now = Math.floor(Date.now() / 1000);
+	// Backdate iat slightly to avoid 1-second clock skew rejections from Apple servers.
+	const now = Math.floor(Date.now() / 1000) - 30;
 	const header = base64UrlEncode(
 		encoder.encode(JSON.stringify({ alg: "ES256", kid: keyId })),
 	);
@@ -153,7 +161,7 @@ export function resolveAppleMusicCredentials(
 	};
 }
 
-function normalizeArtworkUrl(template?: string, size = 300): string | undefined {
+function normalizeArtworkUrl(template?: string, size = 320): string | undefined {
 	if (!template) return undefined;
 	return template
 		.replace("{w}", String(size))
@@ -161,18 +169,45 @@ function normalizeArtworkUrl(template?: string, size = 300): string | undefined 
 		.replace("{f}", "jpg");
 }
 
+function normalizeHexColor(hex?: string): string | undefined {
+	if (!hex) return undefined;
+	const clean = hex.replace(/^#/, "").trim();
+	return /^[0-9a-fA-F]{6}$/.test(clean) ? `#${clean}` : undefined;
+}
+
+function pickPrimaryGenre(genres?: string[]): string | undefined {
+	if (!Array.isArray(genres) || genres.length === 0) return undefined;
+	return (
+		genres.find((g) => g && g !== "音乐" && g.toLowerCase() !== "music") ??
+		genres[0]
+	);
+}
+
+function formatDuration(ms?: number): string | undefined {
+	if (!ms || !Number.isFinite(ms) || ms <= 0) return undefined;
+	const totalSec = Math.round(ms / 1000);
+	const mins = Math.floor(totalSec / 60);
+	const secs = totalSec % 60;
+	return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
 function mapRawTrack(item: RawAppleTrack): AppleMusicTrack | null {
 	const attrs = item.attributes;
 	if (!attrs?.name || !attrs?.artistName) return null;
+	const year = attrs.releaseDate?.match(/^(\d{4})/)?.[1];
 	return {
 		id: item.id ?? `${attrs.artistName}-${attrs.name}`,
 		title: attrs.name,
 		artist: attrs.artistName,
 		album: attrs.albumName,
 		coverUrl: normalizeArtworkUrl(attrs.artwork?.url, 320),
+		bgColor: normalizeHexColor(attrs.artwork?.bgColor),
+		genre: pickPrimaryGenre(attrs.genreNames),
+		year,
+		durationMs: attrs.durationInMillis,
+		durationText: formatDuration(attrs.durationInMillis),
 		url: attrs.url,
 		previewUrl: attrs.previews?.[0]?.url,
-		durationMs: attrs.durationInMillis,
 	};
 }
 
@@ -201,7 +236,7 @@ export async function fetchAppleMusicRecent(
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), 8000);
 		const response = await fetch(
-			"https://api.music.apple.com/v1/me/recent/played/tracks?limit=5",
+			"https://api.music.apple.com/v1/me/recent/played/tracks?limit=10",
 			{
 				headers: {
 					Authorization: `Bearer ${devToken}`,
@@ -218,9 +253,16 @@ export async function fetchAppleMusicRecent(
 		}
 
 		const json = (await response.json()) as { data?: RawAppleTrack[] };
-		const tracks = (json.data ?? [])
-			.map(mapRawTrack)
-			.filter((t): t is AppleMusicTrack => t !== null);
+		const seen = new Set<string>();
+		const tracks: AppleMusicTrack[] = [];
+
+		for (const raw of json.data ?? []) {
+			const mapped = mapRawTrack(raw);
+			if (!mapped || seen.has(mapped.id)) continue;
+			seen.add(mapped.id);
+			tracks.push(mapped);
+			if (tracks.length >= 6) break;
+		}
 
 		const data: AppleMusicData = {
 			connected: true,
