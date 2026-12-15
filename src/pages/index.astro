@@ -1,13 +1,17 @@
 ---
+import { ArrowUpRight, MapPin } from "@lucide/astro";
 import { getCollection } from "astro:content";
+import DoubanWidget from "../components/cyberhome/DoubanWidget.astro";
+import MusicWidget from "../components/cyberhome/MusicWidget.astro";
 import FormattedDate from "../components/FormattedDate.astro";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 import catalog from "../data/photos.json";
 import Layout from "../layouts/Layout.astro";
 import { getPreferredBlogPost, getReadingTime, groupBlogPosts } from "../lib/blog";
+import { cyberHomeFeeds } from "../lib/cyberhome";
 import type { Photo } from "../lib/photos";
 
-const latestPosts = groupBlogPosts(await getCollection("blog"))
+const allPosts = groupBlogPosts(await getCollection("blog"))
 	.map((group) => {
 		const post = getPreferredBlogPost(group);
 		if (!post) return null;
@@ -17,103 +21,236 @@ const latestPosts = groupBlogPosts(await getCollection("blog"))
 			slug: group.slug,
 			isEnglish: post === group.en,
 			readingTime: getReadingTime(post.body),
+			year: post.data.date.getUTCFullYear(),
 		};
 	})
 	.filter((item) => item !== null)
-	.sort((a, b) => b.post.data.date.valueOf() - a.post.data.date.valueOf())
-	.slice(0, 8);
+	.sort((a, b) => b.post.data.date.valueOf() - a.post.data.date.valueOf());
 
-const recentPhotos = (catalog.photos as Photo[])
+const latestPosts = allPosts.slice(0, 6);
+
+const allPhotos = (catalog.photos as Photo[])
 	.filter((photo) => photo.published)
-	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id))
-	.slice(0, 4);
+	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
+
+const featuredPhotos = allPhotos.slice(0, 5);
+
+// Real location footprints computed from geotagged photos
+const placeCounts = new Map<string, number>();
+for (const photo of allPhotos) {
+	const name = photo.location?.name?.trim();
+	if (name) {
+		placeCounts.set(name, (placeCounts.get(name) ?? 0) + 1);
+	}
+}
+const topPlaces = [...placeCounts.entries()]
+	.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+	.slice(0, 10);
+
+// Real primary cameras from EXIF
+const primaryCamera = allPhotos[0]?.exif?.model ?? "Digital";
+
+// Real yearly creation + capture rhythm
+const yearStatsMap = new Map<number, { posts: number; photos: number }>();
+for (const item of allPosts) {
+	const entry = yearStatsMap.get(item.year) ?? { posts: 0, photos: 0 };
+	entry.posts += 1;
+	yearStatsMap.set(item.year, entry);
+}
+for (const photo of allPhotos) {
+	const year = Number(photo.takenAt.slice(0, 4));
+	if (Number.isFinite(year)) {
+		const entry = yearStatsMap.get(year) ?? { posts: 0, photos: 0 };
+		entry.photos += 1;
+		yearStatsMap.set(year, entry);
+	}
+}
+const yearlyRhythm = [...yearStatsMap.entries()]
+	.sort((a, b) => b[0] - a[0])
+	.map(([year, counts]) => ({
+		year,
+		...counts,
+		total: counts.posts + counts.photos,
+	}));
+const maxYearTotal = Math.max(1, ...yearlyRhythm.map((item) => item.total));
 ---
 
-<Layout
-	title={SITE_TITLE}
-	description={SITE_DESCRIPTION}
-	image="/og/og.png"
->
+<Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
 	<h1 class="sr-only">{SITE_TITLE}</h1>
 
-	<section class="home-section home-section-lead" aria-labelledby="latest-writing">
-		<div class="home-section-head">
-			<h2 id="latest-writing">Writing</h2>
-			<a href="/blog/">
-				All posts <span aria-hidden="true">→</span>
-			</a>
-		</div>
-		<ol class="post-list">
-			{
-				latestPosts.map((post, index) => (
-					<li class="post-list-item">
-						<a
-							href={`/blog/${post.slug}/`}
-							class="post-row"
-							aria-labelledby={`home-post-title-${index}${post.isEnglish ? ` home-post-lang-${index}` : ""}`}
-						>
-							<span class="post-row-title-wrap">
-								<h3
-									id={`home-post-title-${index}`}
-									lang={post.isEnglish ? "en" : "zh-CN"}
-								>
-									{post.post.data.title}
-								</h3>
-								{post.isEnglish && (
-									<span
-										id={`home-post-lang-${index}`}
-										class="language-mark"
-										lang="en"
-										aria-label="English"
-									>
-										EN
-									</span>
-								)}
-							</span>
-							<span class="row-date">
-								<FormattedDate date={post.post.data.date} locale="en-US" />
-								<span class="row-reading-time">
-									<span aria-hidden="true"> · </span>{post.readingTime} min
-								</span>
-							</span>
-						</a>
-					</li>
-				))
-			}
-		</ol>
-	</section>
-
-	{
-		recentPhotos.length > 0 && (
-			<section class="home-section" aria-labelledby="recent-photos">
-				<div class="home-section-head">
-					<h2 id="recent-photos">Photos</h2>
-					<a href="/photos/">
-						All photos <span aria-hidden="true">→</span>
-					</a>
+	<div class="bento-grid">
+		<!-- Writing module (7 cols) -->
+		<section class="bento-card bento-writing" aria-labelledby="home-writing-title">
+			<div class="bento-head">
+				<div class="bento-label-group">
+					<h2 id="home-writing-title" class="bento-label">Writing</h2>
+					<span class="bento-count">{allPosts.length}</span>
 				</div>
-				<ol class="home-photo-strip" aria-label="Recent photographs">
-					{recentPhotos.map((photo) => (
+				<a href="/blog/" class="bento-head-link">
+					All posts <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+				</a>
+			</div>
+
+			<ol class="bento-post-list">
+				{
+					latestPosts.map((post, index) => (
 						<li>
 							<a
-								href="/photos/"
-								class="home-photo-tile"
-								style={{ "--photo-color": photo.placeholder }}
-								aria-label={photo.title || photo.alt}
+								href={`/blog/${post.slug}/`}
+								class="bento-post-row"
+								aria-labelledby={`home-post-title-${index}${post.isEnglish ? ` home-post-lang-${index}` : ""}`}
 							>
-								<img
-									src={photo.thumbnails[0].src}
-									width={photo.thumbnails[0].width}
-									height={photo.thumbnails[0].height}
-									alt={photo.alt}
-									loading="lazy"
-									decoding="async"
-								/>
+								<span class="bento-post-title-wrap">
+									<h3
+										id={`home-post-title-${index}`}
+										lang={post.isEnglish ? "en" : "zh-CN"}
+									>
+										{post.post.data.title}
+									</h3>
+									{post.isEnglish && (
+										<span
+											id={`home-post-lang-${index}`}
+											class="language-mark"
+											lang="en"
+											aria-label="English"
+										>
+											EN
+										</span>
+									)}
+								</span>
+								<span class="bento-post-meta">
+									<FormattedDate date={post.post.data.date} locale="en-US" />
+									<span class="bento-post-read">· {post.readingTime}m</span>
+								</span>
 							</a>
 						</li>
-					))}
-				</ol>
+					))
+				}
+			</ol>
+		</section>
+
+		<!-- Right column: Live Stats + Modular Data Feeds (5 cols) -->
+		<div class="bento-side-stack">
+			<section class="bento-stats-grid" aria-label="Archive overview">
+				<a href="/blog/" class="bento-card stat-tile">
+					<span class="stat-value">{allPosts.length}</span>
+					<span class="stat-label">Essays</span>
+				</a>
+				<a href="/photos/" class="bento-card stat-tile">
+					<span class="stat-value">{allPhotos.length}</span>
+					<span class="stat-label">Photos</span>
+				</a>
+				<a href="/photos/" class="bento-card stat-tile">
+					<span class="stat-value">{placeCounts.size}</span>
+					<span class="stat-label">Places</span>
+				</a>
 			</section>
-		)
-	}
+
+			<MusicWidget feed={cyberHomeFeeds.music} />
+			<DoubanWidget feed={cyberHomeFeeds.douban} />
+		</div>
+
+		<!-- Photographs showcase (12 cols) -->
+		{
+			featuredPhotos.length > 0 && (
+				<section class="bento-card bento-photos" aria-labelledby="home-photos-title">
+					<div class="bento-head">
+						<div class="bento-label-group">
+							<h2 id="home-photos-title" class="bento-label">Photographs</h2>
+							<span class="bento-meta-pill">
+								{allPhotos.length} frames · {primaryCamera}
+							</span>
+						</div>
+						<a href="/photos/" class="bento-head-link">
+							Gallery &amp; map <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+						</a>
+					</div>
+
+					<ol class="bento-photo-mosaic" aria-label="Recent photographs">
+						{featuredPhotos.map((photo, index) => (
+							<li class:list={{ "is-feature": index === 0 }}>
+								<a
+									href="/photos/"
+									class="bento-photo-tile"
+									style={{ "--photo-color": photo.placeholder }}
+									aria-label={photo.location?.name || photo.title || photo.alt}
+								>
+									<img
+										src={photo.thumbnails[0].src}
+										width={photo.thumbnails[0].width}
+										height={photo.thumbnails[0].height}
+										alt={photo.alt}
+										loading={index === 0 ? "eager" : "lazy"}
+										decoding="async"
+									/>
+									<span class="bento-photo-overlay">
+										{photo.location?.name && (
+											<span class="bento-photo-loc">{photo.location.name}</span>
+										)}
+										<span class="bento-photo-date">{photo.takenAt.slice(0, 10)}</span>
+									</span>
+								</a>
+							</li>
+						))}
+					</ol>
+				</section>
+			)
+		}
+
+		<!-- Bottom Data Row: Geotagged Footprints (7 cols) + Yearly Rhythm (5 cols) -->
+		{
+			topPlaces.length > 0 && (
+				<section class="bento-card bento-places" aria-labelledby="home-places-title">
+					<div class="bento-head">
+						<div class="bento-label-group">
+							<h2 id="home-places-title" class="bento-label">Footprints</h2>
+							<span class="bento-count">{placeCounts.size}</span>
+						</div>
+						<a href="/photos/" class="bento-head-link">
+							Open map <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+						</a>
+					</div>
+					<ul class="footprint-chips">
+						{topPlaces.map(([place, count]) => (
+							<li>
+								<a href="/photos/" class="footprint-chip">
+									<MapPin size={12} stroke-width={1.7} aria-hidden="true" />
+									<span>{place}</span>
+									<span class="footprint-count">{count}</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
+		<section class="bento-card bento-rhythm" aria-labelledby="home-rhythm-title">
+			<div class="bento-head">
+				<div class="bento-label-group">
+					<h2 id="home-rhythm-title" class="bento-label">Archive Rhythm</h2>
+				</div>
+				<span class="bento-meta-pill">Posts &amp; Photos</span>
+			</div>
+			<ol class="rhythm-list">
+				{
+					yearlyRhythm.map((item) => (
+						<li class="rhythm-row">
+							<span class="rhythm-year">{item.year}</span>
+							<div class="rhythm-bar-track" aria-hidden="true">
+								<div
+									class="rhythm-bar-fill"
+									style={{ width: `${Math.max(8, Math.round((item.total / maxYearTotal) * 100))}%` }}
+								></div>
+							</div>
+							<span class="rhythm-counts">
+								{item.posts > 0 && <span>{item.posts}w</span>}
+								{item.photos > 0 && <span>{item.photos}p</span>}
+							</span>
+						</li>
+					))
+				}
+			</ol>
+		</section>
+	</div>
 </Layout>

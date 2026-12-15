@@ -1,0 +1,65 @@
+---
+import { ArrowUpRight, Disc3 } from "@lucide/astro";
+import type { CyberHomeFeeds } from "../../lib/cyberhome";
+
+interface Props {
+	feed: CyberHomeFeeds["music"];
+}
+
+const { feed } = Astro.props;
+const track = feed.recentTrack;
+---
+
+<section class="bento-card feed-card" aria-labelledby="feed-music-title">
+	<div class="bento-head">
+		<div class="bento-label-group">
+			<span
+				class:list={[
+					"status-dot",
+					track?.nowPlaying ? "is-live" : feed.connected ? "is-ready" : "is-standby",
+				]}
+				aria-hidden="true"
+			></span>
+			<h2 id="feed-music-title" class="bento-label">Listening</h2>
+		</div>
+		<span class="bento-meta-pill">{feed.providerLabel}</span>
+	</div>
+
+	{
+		track ? (
+			<a
+				href={track.url ?? "#"}
+				target={track.url ? "_blank" : undefined}
+				rel={track.url ? "noopener noreferrer" : undefined}
+				class="music-track"
+			>
+				<div class="music-cover">
+					{track.coverUrl ? (
+						<img src={track.coverUrl} alt={track.album ?? track.title} loading="lazy" />
+					) : (
+						<Disc3 size={22} stroke-width={1.5} aria-hidden="true" />
+					)}
+				</div>
+				<div class="music-copy">
+					<p class="music-title">{track.title}</p>
+					<p class="music-artist">
+						{track.artist}
+						{track.album && <span> · {track.album}</span>}
+					</p>
+				</div>
+				{track.url && <ArrowUpRight size={15} stroke-width={1.6} class="feed-arrow" aria-hidden="true" />}
+			</a>
+		) : (
+			<div class="music-track is-empty">
+				<div class="music-cover is-empty" aria-hidden="true">
+					<Disc3 size={20} stroke-width={1.5} />
+				</div>
+				<div class="music-copy">
+					<p class="music-title">最近听的音乐</p>
+					<p class="music-artist">待接入 Last.fm / Apple Music 播放流</p>
+				</div>
+				<span class="standby-tag">Standby</span>
+			</div>
+		)
+	}
+</section>

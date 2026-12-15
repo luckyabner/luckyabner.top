@@ -1,0 +1,60 @@
+---
+import { ArrowUpRight, BookOpen, Clapperboard } from "@lucide/astro";
+import type { CyberHomeFeeds } from "../../lib/cyberhome";
+
+interface Props {
+	feed: CyberHomeFeeds["douban"];
+}
+
+const { feed } = Astro.props;
+const items = feed.items.slice(0, 3);
+---
+
+<section class="bento-card feed-card" aria-labelledby="feed-douban-title">
+	<div class="bento-head">
+		<div class="bento-label-group">
+			<span
+				class:list={["status-dot", feed.connected ? "is-ready" : "is-standby"]}
+				aria-hidden="true"
+			></span>
+			<h2 id="feed-douban-title" class="bento-label">Douban</h2>
+		</div>
+		<span class="bento-meta-pill">{feed.providerLabel}</span>
+	</div>
+
+	{
+		items.length > 0 ? (
+			<ul class="douban-list">
+				{items.map((item) => (
+					<li>
+						<a
+							href={item.url ?? "#"}
+							target={item.url ? "_blank" : undefined}
+							rel={item.url ? "noopener noreferrer" : undefined}
+							class="douban-row"
+						>
+							<span class="douban-row-title">{item.title}</span>
+							<span class="douban-row-meta">
+								{item.rating ? `${"★".repeat(item.rating)}` : item.date}
+								{item.url && <ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />}
+							</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		) : (
+			<div class="douban-standby">
+				<div class="douban-slots" aria-hidden="true">
+					<span class="douban-slot"><BookOpen size={15} stroke-width={1.5} /></span>
+					<span class="douban-slot"><Clapperboard size={15} stroke-width={1.5} /></span>
+					<span class="douban-slot douban-slot-faint"></span>
+				</div>
+				<div class="douban-standby-copy">
+					<p class="douban-standby-title">豆瓣书影音动态</p>
+					<p class="douban-standby-desc">待接入豆瓣 RSS / NeoDB 同步源</p>
+				</div>
+				<span class="standby-tag">Standby</span>
+			</div>
+		)
+	}
+</section>

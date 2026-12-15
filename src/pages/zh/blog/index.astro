@@ -35,8 +35,10 @@ const postsByYear = groupByYear(posts);
 >
 	<section class="content-page" aria-labelledby="zh-blog-title">
 		<header class="page-heading">
-			<h1 id="zh-blog-title">中文文章</h1>
-			<p>笔记、读书与随想，共 {posts.length} 篇。</p>
+			<div class="page-heading-copy">
+				<h1 id="zh-blog-title">中文文章</h1>
+				<p>笔记、读书与随想，共 {posts.length} 篇。</p>
+			</div>
 			<a class="page-language-link" href="/blog/" lang="en">
 				All posts <span aria-hidden="true">→</span>
 			</a>

@@ -9,10 +9,13 @@ import ThemeIcon from "./ThemeIcon.astro";
     <span class="brand-mark" aria-hidden="true"></span>
     <span class="brand-name">{SITE_TITLE}</span>
   </HeaderLink>
-  <nav class="site-nav" aria-label="Primary navigation">
-    <HeaderLink href="/blog" title="Blog">Blog</HeaderLink>
-    <HeaderLink href="/photos" title="Photos">Photos</HeaderLink>
-    <HeaderLink href="/projects" title="Projects">Projects</HeaderLink>
+  <div class="site-header-actions">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <HeaderLink href="/" title="Home">Home</HeaderLink>
+      <HeaderLink href="/blog" title="Blog">Blog</HeaderLink>
+      <HeaderLink href="/photos" title="Photos">Photos</HeaderLink>
+      <HeaderLink href="/projects" title="Projects">Projects</HeaderLink>
+    </nav>
     <ThemeIcon />
-  </nav>
+  </div>
 </header>
