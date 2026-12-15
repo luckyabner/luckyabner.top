@@ -1,0 +1,15 @@
+---
+import type { Panel as Props } from "../../lib/feeds";
+import AiUsageWidget from "./AiUsageWidget.astro";
+import DoubanWidget from "./DoubanWidget.astro";
+import GitHubCalendar from "./GitHubCalendar.astro";
+import MusicWidget from "./MusicWidget.astro";
+import SteamWidget from "./SteamWidget.astro";
+
+const { feed, version } = Astro.props;
+---
+{feed.name === "github" && <GitHubCalendar data={feed.data} version={version} />}
+{feed.name === "ai-usage" && <AiUsageWidget data={feed.data} version={version} />}
+{feed.name === "douban" && <DoubanWidget data={feed.data} version={version} />}
+{feed.name === "music" && <MusicWidget data={feed.data} version={version} />}
+{feed.name === "steam" && <SteamWidget data={feed.data} version={version} />}

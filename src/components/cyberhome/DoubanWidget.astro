@@ -3,139 +3,42 @@ import { ArrowUpRight } from "@lucide/astro";
 import { DOUBAN_PROFILE_URL } from "../../consts";
 import type { DoubanFeedData } from "../../lib/douban";
 
-interface Props {
-	data: DoubanFeedData | null;
-}
-
-const { data } = Astro.props;
+interface Props { data: DoubanFeedData | null; version: string }
+const { data, version } = Astro.props;
 const items = data?.items.slice(0, 6) ?? [];
 ---
-
-<section class="glass-panel douban-panel" aria-labelledby="douban-log-title" data-douban-feed>
+<section class="glass-panel douban-panel" aria-labelledby="douban-log-title" data-panel="douban" data-version={version}>
 	<div class="panel-header">
-		<div class="panel-heading-group">
-			<h2 id="douban-log-title" class="editorial-heading">Culture</h2>
-		</div>
-		<a
-			href={DOUBAN_PROFILE_URL}
-			target="_blank"
-			rel="noopener noreferrer"
-			class="panel-link"
-		>
-			Douban
-			<ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
+		<h2 id="douban-log-title" class="editorial-heading">Culture</h2>
+		<a href={DOUBAN_PROFILE_URL} target="_blank" rel="noopener noreferrer" class="panel-link">
+			Douban <ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
 		</a>
 	</div>
-
-	<ol class="douban-shelf" data-douban-list>
-		{
-			items.length > 0 ? (
-				items.map((item) => (
-					<li class="douban-item">
-						<a
-							href={item.link}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="douban-card"
-						>
-							<div class="douban-poster">
-								{item.posterUrl ? (
-									<img
-										src={item.posterUrl}
-										alt={item.title}
-										width="54"
-										height="76"
-										loading="lazy"
-										decoding="async"
-									/>
-								) : (
-									<span class="douban-poster-fallback" aria-hidden="true">
-										{item.action}
-									</span>
-								)}
-							</div>
-							<div class="douban-copy">
-								<div class="douban-title-line">
-									<h3 class="douban-title">{item.title}</h3>
-									<span class="douban-badge">{item.action}</span>
-								</div>
-								<div class="douban-meta">
-									{item.rating && (
-										<span class="douban-stars" aria-label={`评分 ${item.rating} / 5`}>
-											{"★".repeat(item.rating)}
-											<span class="douban-stars-off">
-												{"★".repeat(5 - item.rating)}
-											</span>
-										</span>
-									)}
-									<span class="douban-date">{item.date.slice(5)}</span>
-								</div>
-								{item.comment && <p class="douban-note">{item.comment}</p>}
-							</div>
-						</a>
-					</li>
-				))
-			) : (
-				<li class="panel-empty">暂无豆瓣动态，稍后自动同步。</li>
-			)
-		}
+	<ol class="douban-shelf" lang="zh">
+		{items.length ? items.map(item => (
+			<li class="douban-item">
+				<a href={item.link} target="_blank" rel="noopener noreferrer" class="douban-card">
+					<div class="douban-poster">
+						{item.posterUrl
+							? <img src={item.posterUrl} alt="" width="54" height="76" loading="lazy" decoding="async" />
+							: <span class="douban-poster-fallback" aria-hidden="true">{item.action}</span>}
+					</div>
+					<div class="douban-copy">
+						<div class="douban-title-line">
+							<h3 class="douban-title">{item.title}</h3><span class="douban-badge">{item.action}</span>
+						</div>
+						<div class="douban-meta">
+							{item.rating && (
+								<span class="douban-stars" aria-label={`评分 ${item.rating} / 5`}>
+									{"★".repeat(item.rating)}<span class="douban-stars-off">{"★".repeat(5 - item.rating)}</span>
+								</span>
+							)}
+							<span class="douban-date">{item.date.slice(5)}</span>
+						</div>
+						{item.comment && <p class="douban-note">{item.comment}</p>}
+					</div>
+				</a>
+			</li>
+		)) : <li class="panel-empty">暂无豆瓣动态，稍后自动同步。</li>}
 	</ol>
 </section>
-
-<script>
-	function escapeHtml(text: string): string {
-		return text
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;");
-	}
-
-	function initDoubanFeed() {
-		const root = document.querySelector<HTMLElement>("[data-douban-feed]");
-		if (!root || root.dataset.bound === "true") return;
-		root.dataset.bound = "true";
-
-		const list = root.querySelector<HTMLElement>("[data-douban-list]");
-		if (!list) return;
-
-		fetch("/api/douban.json")
-			.then((res) => (res.ok ? res.json() : null))
-			.then((fresh) => {
-				if (!fresh || !Array.isArray(fresh.items) || fresh.items.length === 0) return;
-
-				const items = fresh.items.slice(0, 6);
-				list.innerHTML = items
-					.map(
-						(item: {
-							link: string;
-							posterUrl?: string;
-							title: string;
-							action: string;
-							date: string;
-							rating?: number;
-							comment?: string;
-						}) => {
-							const posterHtml = item.posterUrl
-								? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" width="54" height="76" loading="lazy" decoding="async" />`
-								: `<span class="douban-poster-fallback" aria-hidden="true">${escapeHtml(item.action)}</span>`;
-							const starsHtml = item.rating
-								? `<span class="douban-stars" aria-label="评分 ${item.rating} / 5">${"★".repeat(item.rating)}<span class="douban-stars-off">${"★".repeat(5 - item.rating)}</span></span>`
-								: "";
-							const commentHtml = item.comment
-								? `<p class="douban-note">${escapeHtml(item.comment)}</p>`
-								: "";
-
-							return `<li class="douban-item"><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="douban-card"><div class="douban-poster">${posterHtml}</div><div class="douban-copy"><div class="douban-title-line"><h3 class="douban-title">${escapeHtml(item.title)}</h3><span class="douban-badge">${escapeHtml(item.action)}</span></div><div class="douban-meta">${starsHtml}<span class="douban-date">${escapeHtml(item.date.slice(5))}</span></div>${commentHtml}</div></a></li>`;
-						},
-					)
-					.join("");
-			})
-			.catch(() => {
-				// Keep build-time snapshot when offline.
-			});
-	}
-
-	document.addEventListener("astro:page-load", initDoubanFeed);
-	initDoubanFeed();
-</script>

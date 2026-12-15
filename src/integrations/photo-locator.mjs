@@ -83,15 +83,12 @@ export default function photoLocator() {
 				const rewritten = [join(root, META_PATH), join(root, CATALOG_PATH)];
 				let writes = 0;
 				async function writeQuietly(write) {
-					const token = ++writes;
-					for (const path of rewritten) server.watcher.unwatch(path);
+					if (++writes === 1) server.watcher.unwatch(rewritten);
 					try {
 						return await write();
 					} finally {
-						void sleep(0.5).then(() => {
-							if (token !== writes) return;
-							for (const path of rewritten) server.watcher.add(path);
-						});
+						await sleep(1);
+						if (--writes === 0) server.watcher.add(rewritten);
 					}
 				}
 				server.middlewares.use(GEOCODE_ENDPOINT, async (request, response) => {

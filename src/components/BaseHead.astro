@@ -1,8 +1,5 @@
 ---
-// Import the global.css file here so that it is included on
-// all pages through the use of the <BaseHead /> component.
 import "../styles/global.css";
-
 import { ClientRouter } from "astro:transitions";
 import { SITE_TITLE } from "../consts";
 
@@ -17,127 +14,52 @@ interface Props {
   alternateLang?: string;
   xDefaultHref?: string;
 }
-
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-
-const {
-  title,
-  description,
-  image = "/og/og.png",
-  lang = "en",
-  type = "website",
-  publishedTime,
-  alternateHref,
-  alternateLang,
-  xDefaultHref,
-} = Astro.props;
-
-const locale = lang.startsWith("zh") ? "zh_CN" : "en_US";
-const imageURL = new URL(image, Astro.url);
+const { title, description, image = "/og/og.png", lang = "en", type = "website",
+  publishedTime, alternateHref, alternateLang, xDefaultHref } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const shared = { title, description, url: canonical.href, image: new URL(image, canonical).href, "image:alt": title };
 ---
-
 <meta charset="utf-8" />
-<meta
-  name="viewport"
-  content="width=device-width,initial-scale=1,viewport-fit=cover"
-/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#faf8f5" />
-
 <script is:inline>
+  // Set the initial theme before paint, even with storage blocked.
   (() => {
-    document.documentElement.classList.add("js");
-
-    let storedTheme = null;
+    const root = document.documentElement;
+    let dark = matchMedia("(prefers-color-scheme: dark)").matches;
     try {
-      storedTheme = localStorage.getItem("theme");
-    } catch {
-      // Keep the system preference when storage is unavailable.
-    }
-
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const isDark = storedTheme === "dark" || (storedTheme !== "light" && prefersDark);
-    document.documentElement.classList.toggle("dark", isDark);
-
-    const themeColor = document.querySelector('meta[name="theme-color"]');
-    if (themeColor) {
-      themeColor.setAttribute("content", isDark ? "#0b0b0d" : "#faf8f5");
-    }
+      const saved = localStorage.getItem("theme");
+      if (saved === "light" || saved === "dark") dark = saved === "dark";
+    } catch { /* Keep system preference. */ }
+    root.classList.add("js");
+    root.classList.toggle("dark", dark);
+    document.querySelector('meta[name="theme-color"]').content = dark ? "#0b0b0d" : "#faf8f5";
   })();
 </script>
-
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="generator" content={Astro.generator} />
-
-<!-- Canonical URL -->
-<link rel="canonical" href={canonicalURL} />
-{
-  alternateHref && alternateLang && (
-    <link
-      rel="alternate"
-      hreflang={alternateLang}
-      href={new URL(alternateHref, Astro.site)}
-    />
-  )
-}
-{
-  xDefaultHref && (
-    <link
-      rel="alternate"
-      hreflang="x-default"
-      href={new URL(xDefaultHref, Astro.site)}
-    />
-  )
-}
-
-<!-- Primary Meta Tags -->
+<link rel="canonical" href={canonical} />
+{alternateHref && alternateLang && <link rel="alternate" hreflang={alternateLang} href={new URL(alternateHref, canonical)} />}
+{xDefaultHref && <link rel="alternate" hreflang="x-default" href={new URL(xDefaultHref, canonical)} />}
 <title>{title}</title>
 <meta name="description" content={description} />
-
-<!-- Open Graph / Facebook -->
 <meta property="og:type" content={type} />
 <meta property="og:site_name" content={SITE_TITLE} />
-<meta property="og:locale" content={locale} />
-<meta property="og:url" content={Astro.url} />
-<meta property="og:title" content={title} />
-<meta property="og:description" content={description} />
-<meta property="og:image" content={imageURL} />
-<meta property="og:image:alt" content={title} />
-{
-  publishedTime && (
-    <meta property="article:published_time" content={publishedTime} />
-  )
-}
-
-<!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={Astro.url} />
-<meta property="twitter:title" content={title} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={imageURL} />
-<meta property="twitter:image:alt" content={title} />
-
-<!-- Analytics: self-hosted Umami (cookieless) -->
-<script
-  is:inline
-  defer
-  src="https://umami.luckyabner.top/script.js"
-  data-website-id="1d08d3f9-bf67-4e91-8e55-83b9a79181b9"
-></script>
+<meta property="og:locale" content={lang.startsWith("zh") ? "zh_CN" : "en_US"} />
+{publishedTime && <meta property="article:published_time" content={publishedTime} />}
+<meta name="twitter:card" content="summary_large_image" />
+{Object.entries(shared).map(([key, value]) => (
+  <>
+    <meta property={`og:${key}`} content={value} />
+    <meta name={`twitter:${key}`} content={value} />
+  </>
+))}
+<script is:inline defer src="https://umami.luckyabner.top/script.js" data-website-id="1d08d3f9-bf67-4e91-8e55-83b9a79181b9"></script>
 <script is:inline>
-  // Astro caches history.pushState before the deferred Umami script can wrap
-  // it, so client-side navigations need an explicit pageview. The script
-  // already tracks the first load; skip that one to avoid double counting.
-  (() => {
-    let firstLoad = true;
-    document.addEventListener("astro:page-load", () => {
-      if (firstLoad) {
-        firstLoad = false;
-        return;
-      }
-      window.umami?.track();
-    });
-  })();
+  // Umami tracks the first load. Each Astro swap needs one extra pageview.
+  document.addEventListener("astro:after-swap", () => {
+    document.addEventListener("astro:page-load", () => window.umami?.track(), { once: true });
+  });
 </script>
-
 <ClientRouter />

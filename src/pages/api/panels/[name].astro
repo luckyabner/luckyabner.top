@@ -1,0 +1,18 @@
+---
+import Panel from "../../../components/cyberhome/Panel.astro";
+import { isFeed, readPanel } from "../../../lib/feeds";
+
+export const prerender = false;
+export const partial = true;
+
+const name = Astro.params.name;
+if (!isFeed(name)) return new Response(null, { status: 404 });
+const panel = await readPanel(name, Astro.locals.runtime?.env);
+const { headers, version, feed } = panel;
+if (!feed.data || Astro.url.searchParams.get("v") === version) {
+	return new Response(null, { status: feed.data || feed.standby ? 204 : 502, headers });
+}
+Astro.response.headers.set("Cache-Control", headers["Cache-Control"]);
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+---
+<Panel {...panel} />

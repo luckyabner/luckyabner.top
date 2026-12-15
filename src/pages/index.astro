@@ -1,44 +1,16 @@
 ---
+import "../styles/home.css";
 import { ArrowUpRight } from "@lucide/astro";
-import AiUsageWidget from "../components/cyberhome/AiUsageWidget.astro";
-import DoubanWidget from "../components/cyberhome/DoubanWidget.astro";
-import GitHubCalendar from "../components/cyberhome/GitHubCalendar.astro";
-import MusicWidget from "../components/cyberhome/MusicWidget.astro";
-import SteamWidget from "../components/cyberhome/SteamWidget.astro";
-import {
-	DOUBAN_USER_ID,
-	GITHUB_USERNAME,
-	SITE_DESCRIPTION,
-	SITE_TITLE,
-	STEAM_ID,
-} from "../consts";
-import catalog from "../data/photos.json";
+import Panel from "../components/cyberhome/Panel.astro";
+import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 import Layout from "../layouts/Layout.astro";
-import { fetchAiUsage } from "../lib/ai-usage";
-import {
-	fetchAppleMusicRecent,
-	resolveAppleMusicCredentials,
-} from "../lib/apple-music";
-import { fetchDoubanFeed } from "../lib/douban";
-import { fetchGitHubCalendar } from "../lib/github";
-import { formatPhotoEquipment, formatPhotoSettings } from "../lib/photo-exif.mjs";
-import { photoSrcset, type Photo } from "../lib/photos";
-import { fetchSteamData, resolveSteamApiKey } from "../lib/steam";
+import { readPanel } from "../lib/feeds";
+import { publishedPhotos as allPhotos, photoLinkAttributes } from "../lib/photos";
 
-const runtimeEnv = Astro.locals.runtime?.env as Record<string, unknown> | undefined;
-const [githubData, aiUsageData, doubanData, musicData, steamData] = await Promise.all([
-	fetchGitHubCalendar(GITHUB_USERNAME),
-	fetchAiUsage(runtimeEnv),
-	fetchDoubanFeed(DOUBAN_USER_ID),
-	fetchAppleMusicRecent(resolveAppleMusicCredentials(runtimeEnv)),
-	fetchSteamData(resolveSteamApiKey(runtimeEnv), STEAM_ID),
-]);
-
-const allPhotos = (catalog.photos as Photo[])
-	.filter((photo) => photo.published)
-	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
-
-const heroPhotos = allPhotos.slice(0, 6);
+const names = ["github", "ai-usage", "douban", "music", "steam"] as const;
+const [github, usage, douban, music, steam] = await Promise.all(
+	names.map(name => readPanel(name, Astro.locals.runtime?.env)),
+);
 
 const wallSpecs = [
 	{ tilt: "-2.1deg", offsetY: "0.2rem", fastener: "tape", tapeTilt: "-3.5deg" },
@@ -50,123 +22,65 @@ const wallSpecs = [
 ] as const;
 ---
 
-<Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
+<Layout title={SITE_TITLE} description={SITE_DESCRIPTION}>
 	<h1 class="sr-only">{SITE_TITLE}</h1>
-
 	<div class="gallery-home">
-		<!-- 1. Top: Engineering Telemetry Row (Commits + AI Tokens) -->
 		<div class="telemetry-grid">
-			<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
-			<AiUsageWidget data={aiUsageData} />
+			<Panel {...github} />
+			<Panel {...usage} />
 		</div>
-
-		<!-- 2. Middle: Culture (Douban) + Listening & Zero-AI Seal -->
 		<div class="living-grid">
-			<div class="living-primary">
-				<DoubanWidget data={doubanData} />
-			</div>
-
+			<Panel {...douban} />
 			<div class="living-aside">
-				<MusicWidget data={musicData} />
-
+				<Panel {...music} />
 				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
-					<div class="seal-copy">
-						<span class="seal-kicker">Colophon</span>
-						<p class="seal-title">Human-crafted</p>
-						<p class="seal-meta">Photos · Notes · Curated by hand</p>
+					<div class="flex flex-col min-w-0 gap-[.22rem]">
+						<span class="text-muted font-mono text-[.6rem] tracking-[.12em] uppercase leading-[1.2]">Colophon</span>
+						<p class="font-serif text-[1.22rem] italic leading-[1.15] tracking-[-.015em]">Human-crafted</p>
+						<p class="text-subtext mt-[.14rem] font-mono text-[.66rem] leading-[1.4]">Photos · Notes · Curated by hand</p>
 					</div>
-					<figure class="seal-stamp">
-						<img
-							src="/zero-generative-ai.png"
-							width="640"
-							height="463"
-							alt="Zero Generative AI Intervention"
-							title="Zero Generative AI Intervention"
-							loading="lazy"
-							decoding="async"
-						/>
+					<figure class="seal-stamp flex-none pl-[.9rem] border-l border-border">
+						<img src="/zero-generative-ai.png" width="640" height="463" loading="lazy" decoding="async"
+							alt="Zero Generative AI Intervention" title="Zero Generative AI Intervention" />
 					</figure>
 				</section>
 			</div>
 		</div>
-
-		<!-- 3. Steam Gaming Shelf -->
-		<SteamWidget data={steamData} />
-
-		<!-- 4. Bottom: Studio Pinboard Photo Wall -->
-		{
-			heroPhotos.length > 0 && (
-				<section
-					class="glass-panel photo-wall-board"
-					aria-labelledby="hero-photos-title"
-				>
-					<div class="panel-header">
-						<div class="panel-heading-group">
-							<h2 id="hero-photos-title" class="editorial-heading">Photographs</h2>
-						</div>
-						<a href="/photos/" data-astro-prefetch="hover" class="gallery-pill-link">
-							All {allPhotos.length} &amp; map
-							<ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
-						</a>
-					</div>
-
-					<ol id="home-photo-wall" class="photo-wall" data-photo-wall aria-label="Pinned photographs">
-						{heroPhotos.map((photo, index) => {
-							const spec = wallSpecs[index % wallSpecs.length];
-							const caption = photo.location?.name || photo.title || "";
-							return (
-								<li
-									class="wall-slot"
-									style={`--tilt: ${spec.tilt}; --offset-y: ${spec.offsetY}; --tape-tilt: ${spec.tapeTilt};`}
-								>
-									<a
-										href={photo.large.src}
-										data-astro-reload
-										data-astro-prefetch="false"
-										data-pswp-width={photo.large.width}
-										data-pswp-height={photo.large.height}
-										data-pswp-srcset={photoSrcset([...photo.thumbnails, photo.large])}
-										data-cropped="true"
-										data-photo-title={photo.title}
-										data-photo-location={photo.location?.name}
-										data-photo-settings={formatPhotoSettings(photo.exif)}
-										data-photo-equipment={formatPhotoEquipment(photo.exif)}
-										class="wall-print"
-										aria-label={`View ${caption || photo.alt}`}
-									>
-										<span
-											class:list={["wall-fastener", `is-${spec.fastener}`]}
-											aria-hidden="true"
-										/>
-										<span
-											class="wall-photo-frame"
-											style={`--photo-color: ${photo.placeholder};`}
-										>
-											<img
-												src={photo.thumbnails[0].src}
-												width={photo.thumbnails[0].width}
-												height={photo.thumbnails[0].height}
-												alt={photo.alt}
-												loading="lazy"
-												decoding="async"
-											/>
-										</span>
-										<span class="wall-print-footer">
-											<span class="wall-print-loc">{caption}</span>
-											<span class="wall-print-date">
-												{photo.takenAt.slice(0, 10).replace(/-/g, ".")}
-											</span>
-										</span>
-									</a>
-								</li>
-							);
-						})}
-					</ol>
-				</section>
-			)
-		}
+		<Panel {...steam} />
+		{allPhotos.length > 0 && (
+			<section class="glass-panel photo-wall-board" aria-labelledby="hero-photos-title">
+				<div class="panel-header">
+					<h2 id="hero-photos-title" class="editorial-heading">Photographs</h2>
+					<a href="/photos/" data-astro-prefetch="hover" class="gallery-pill-link">
+						All {allPhotos.length} &amp; map <ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
+					</a>
+				</div>
+				<ol id="home-photo-wall" class="photo-wall" data-photo-wall aria-label="Pinned photographs">
+					{allPhotos.slice(0, wallSpecs.length).map((photo, index) => {
+						const { tilt, offsetY, tapeTilt, fastener } = wallSpecs[index];
+						const caption = photo.location?.name || photo.title || "";
+						const thumb = photo.thumbnails[0];
+						return (
+							<li class="wall-slot" style={{ "--tilt": tilt, "--offset-y": offsetY, "--tape-tilt": tapeTilt }}>
+								<a {...photoLinkAttributes(photo)} class="wall-print" aria-label={`View ${caption || photo.alt}`}>
+									<span class={`wall-fastener is-${fastener}`} aria-hidden="true" />
+									<span class="wall-photo-frame" style={{ "--photo-color": photo.placeholder }}>
+										<img src={thumb.src} width={thumb.width} height={thumb.height} alt={photo.alt} loading="lazy" decoding="async" />
+									</span>
+									<span class="flex items-baseline justify-between gap-[.65rem] mt-[.52rem] px-[.12rem]">
+										<span class="min-w-0 truncate font-serif text-[.84rem] italic text-[#3f3a36] leading-tight">{caption}</span>
+										<span class="flex-none font-mono text-[.62rem] tabular-nums text-[#8a837c]">{photo.takenAt.slice(0, 10).replaceAll("-", ".")}</span>
+									</span>
+								</a>
+							</li>
+						);
+					})}
+				</ol>
+			</section>
+		)}
 	</div>
 	<script>
 		import "../scripts/photo-wall-lightbox";
+		import "../scripts/home";
 	</script>
 </Layout>

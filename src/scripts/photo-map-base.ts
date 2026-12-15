@@ -1,4 +1,5 @@
 import L from "leaflet";
+import css from "leaflet/dist/leaflet.css?inline";
 
 // CARTO basemaps need a (free, non-commercial) key since September 2026.
 // Without one the tiles still load, but carry an "API key required" watermark.
@@ -10,20 +11,12 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 
 const isDark = () => document.documentElement.classList.contains("dark");
 
-let stylesheet: Promise<void> | undefined;
-
-export function loadMapStyles() {
-  stylesheet ??= import("leaflet/dist/leaflet.css")
-    .then(() => undefined)
-    .catch((error) => {
-      stylesheet = undefined;
-      throw error;
-    });
-  return stylesheet;
-}
+const style = document.createElement("style");
+style.textContent = css;
 
 // CARTO Positron / Dark Matter tiles in WGS-84, following the site theme.
 export function createBaseMap(container: HTMLElement, options: L.MapOptions = {}) {
+  if (!style.isConnected) document.head.prepend(style);
   const map = L.map(container, { worldCopyJump: true, zoomControl: true, attributionControl: true, ...options });
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer(isDark() ? TILES.dark : TILES.light, {

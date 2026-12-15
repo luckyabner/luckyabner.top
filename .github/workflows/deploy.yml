@@ -33,8 +33,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build site
-        run: pnpm run build
+      - name: Lint, type-check, test and build
+        run: pnpm run check
+        env:
+          AI_USAGE_SYNC_TOKEN: ci-sentinel-must-stay-out-of-dist
+          PUBLIC_CARTO_BASEMAPS_KEY: ${{ vars.PUBLIC_CARTO_BASEMAPS_KEY }}
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3

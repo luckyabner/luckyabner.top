@@ -1,285 +1,61 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
 import { STEAM_PROFILE_URL } from "../../consts";
-import type { SteamData, SteamGameItem } from "../../lib/steam";
+import type { SteamData } from "../../lib/steam";
 
-interface Props {
-	data: SteamData | null;
-}
-
-const { data } = Astro.props;
-const activeTab = data?.defaultTab ?? "top";
-const initialGames: SteamGameItem[] =
-	activeTab === "recent" ? (data?.recent ?? []) : (data?.topPlayed ?? []);
-
-function formatHours(hours: number): string {
-	return `${hours >= 100 ? Math.round(hours) : hours.toFixed(1)}h`;
-}
+interface Props { data: SteamData | null; version: string }
+const { data, version } = Astro.props;
+const selected = data?.defaultTab ?? "top";
+const shelves = {
+	top: data?.topPlayed.length ? data.topPlayed : data?.recent,
+	recent: data?.recent.length ? data.recent : data?.topPlayed,
+};
+const hours = (h: number) => `${h >= 100 ? Math.round(h) : h.toFixed(1)}h`;
 ---
-
-<section
-	class="glass-panel steam-panel"
-	aria-labelledby="steam-gaming-title"
-	data-steam-widget
->
+<section class="glass-panel steam-panel" aria-labelledby="steam-gaming-title" data-panel="steam" data-version={version}>
 	<div class="panel-header">
 		<div class="panel-heading-group">
 			<h2 id="steam-gaming-title" class="editorial-heading">Gaming</h2>
-			<a
-				href={data?.profileUrl || STEAM_PROFILE_URL}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="subtle-handle"
-				data-steam-profile
-			>
-				Steam
-				<ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
+			<a href={data?.profileUrl || STEAM_PROFILE_URL} target="_blank" rel="noopener noreferrer" class="subtle-handle">
+				Steam <ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
 			</a>
-			<span
-				class="commit-total-pill"
-				data-steam-summary
-				hidden={!data}
-			>
-				{data ? `${data.gameCount} games · ${data.totalHours.toLocaleString("en-US")}h` : ""}
-			</span>
+			{data && <span class="commit-total-pill">{data.gameCount} games · {data.totalHours.toLocaleString("en-US")}h</span>}
 		</div>
-
 		<div class="steam-header-right">
-			<span
-				class:list={["live-pill", data?.currentlyPlaying ? "is-live" : "is-idle"]}
-				data-steam-playing
-				hidden={!data?.currentlyPlaying}
-			>
-				<span class="live-dot" aria-hidden="true"></span>
-				<span data-steam-playing-text>
-					{data?.currentlyPlaying ? `Playing · ${data.currentlyPlaying.name}` : ""}
+			{data?.currentlyPlaying && (
+				<span class="live-pill is-live">
+					<span class="live-dot" aria-hidden="true" /> Playing · {data.currentlyPlaying.name}
 				</span>
-			</span>
-
-			<div class="steam-tabs" role="tablist" aria-label="Steam game view" data-steam-tabs>
-				<button
-					type="button"
-					role="tab"
-					class:list={["steam-tab", { "is-active": activeTab === "top" }]}
-					aria-selected={activeTab === "top" ? "true" : "false"}
-					data-steam-tab="top"
-				>
-					Top
-				</button>
-				<button
-					type="button"
-					role="tab"
-					class:list={["steam-tab", { "is-active": activeTab === "recent" }]}
-					aria-selected={activeTab === "recent" ? "true" : "false"}
-					data-steam-tab="recent"
-				>
-					Recent
-				</button>
+			)}
+			<div class="steam-tabs" role="tablist" aria-label="Steam game view">
+				{Object.keys(shelves).map(tab => (
+					<button type="button" role="tab" class="steam-tab" data-steam-tab={tab}
+						id={`tab-${tab}`} aria-controls={`games-${tab}`} aria-selected={tab === selected}
+						tabindex={tab === selected ? 0 : -1}>{tab === "top" ? "Top" : "Recent"}</button>
+				))}
 			</div>
 		</div>
 	</div>
-
-	<ol class="steam-grid" data-steam-grid>
-		{
-			initialGames.length > 0 ? (
-				initialGames.map((game) => (
-					<li class="steam-item">
-						<a
-							href={game.storeUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="steam-card"
-						>
-							<span class="steam-cover">
-								<img
-									src={game.coverUrl}
-									alt={game.name}
-									width="460"
-									height="215"
-									loading="lazy"
-									decoding="async"
-								/>
+	{Object.entries(shelves).map(([tab, games]) => (
+		<ol class="steam-grid" role="tabpanel" id={`games-${tab}`} aria-labelledby={`tab-${tab}`} hidden={tab !== selected}>
+			{games?.length ? games.map(game => (
+				<li class="steam-item">
+					<a href={game.storeUrl} target="_blank" rel="noopener noreferrer" class="steam-card">
+						<span class="steam-cover">
+							<img src={game.coverUrl} alt="" width="460" height="215" loading="lazy" decoding="async" />
+						</span>
+						<span class="steam-info">
+							<span class="steam-title" title={game.name}>{game.name}</span>
+							<span class="steam-meta">
+								<span class="steam-hours">{game.hours2Weeks
+									? `${hours(game.hours2Weeks)} / 2w · ${hours(game.hoursTotal)}`
+									: `${hours(game.hoursTotal)} played`}</span>
+								{game.lastPlayed && <span class="steam-date">{game.lastPlayed.slice(5)}</span>}
 							</span>
-							<span class="steam-info">
-								<span class="steam-title" title={game.name}>
-									{game.name}
-								</span>
-								<span class="steam-meta">
-									<span class="steam-hours">
-										{game.hours2Weeks
-											? `${formatHours(game.hours2Weeks)} / 2w · ${formatHours(game.hoursTotal)}`
-											: `${formatHours(game.hoursTotal)} played`}
-									</span>
-									{game.lastPlayed && (
-										<span class="steam-date">{game.lastPlayed.slice(5)}</span>
-									)}
-								</span>
-							</span>
-						</a>
-					</li>
-				))
-			) : (
-				<li class="panel-empty">Syncing Steam library…</li>
-			)
-		}
-	</ol>
-
-	<script
-		type="application/json"
-		data-steam-seed
-		set:html={JSON.stringify(data ?? null)}
-	/>
+						</span>
+					</a>
+				</li>
+			)) : <li class="panel-empty">{data ? "No public Steam games found." : "Steam standby."}</li>}
+		</ol>
+	))}
 </section>
-
-<script>
-	interface SteamGame {
-		appid: number;
-		name: string;
-		hoursTotal: number;
-		hours2Weeks?: number;
-		lastPlayed?: string;
-		coverUrl: string;
-		storeUrl: string;
-	}
-
-	interface SteamPayload {
-		configured?: boolean;
-		profileUrl?: string;
-		currentlyPlaying?: { appid?: number; name: string };
-		gameCount?: number;
-		totalHours?: number;
-		defaultTab?: "recent" | "top";
-		recent?: SteamGame[];
-		topPlayed?: SteamGame[];
-	}
-
-	function escapeHtml(text: string): string {
-		return text
-			.replace(/&/g, "&amp;")
-			.replace(/</g, "&lt;")
-			.replace(/>/g, "&gt;")
-			.replace(/"/g, "&quot;");
-	}
-
-	function fmtHours(hours: number): string {
-		return `${hours >= 100 ? Math.round(hours) : hours.toFixed(1)}h`;
-	}
-
-	function initSteamWidget() {
-		const root = document.querySelector<HTMLElement>("[data-steam-widget]");
-		if (!root || root.dataset.bound === "true") return;
-		root.dataset.bound = "true";
-
-		const grid = root.querySelector<HTMLElement>("[data-steam-grid]");
-		const summaryEl = root.querySelector<HTMLElement>("[data-steam-summary]");
-		const playingEl = root.querySelector<HTMLElement>("[data-steam-playing]");
-		const playingText = root.querySelector<HTMLElement>("[data-steam-playing-text]");
-		const profileEl = root.querySelector<HTMLAnchorElement>("[data-steam-profile]");
-		const seedEl = root.querySelector<HTMLScriptElement>("[data-steam-seed]");
-		if (!grid) return;
-
-		let state: SteamPayload | null = null;
-		let activeTab: "recent" | "top" = "top";
-		let userToggled = false;
-
-		try {
-			const seeded = JSON.parse(seedEl?.textContent || "null") as SteamPayload | null;
-			if (seeded && seeded.configured) {
-				state = seeded;
-				activeTab = seeded.defaultTab ?? "top";
-			}
-		} catch {
-			state = null;
-		}
-
-		const syncTabs = () => {
-			root.querySelectorAll<HTMLButtonElement>("[data-steam-tab]").forEach((btn) => {
-				const selected = btn.dataset.steamTab === activeTab;
-				btn.classList.toggle("is-active", selected);
-				btn.setAttribute("aria-selected", String(selected));
-			});
-		};
-
-		const render = () => {
-			if (!state) return;
-
-			if (profileEl && state.profileUrl) {
-				profileEl.href = state.profileUrl;
-			}
-			if (summaryEl && typeof state.gameCount === "number" && typeof state.totalHours === "number") {
-				summaryEl.hidden = false;
-				summaryEl.textContent = `${state.gameCount} games · ${state.totalHours.toLocaleString("en-US")}h`;
-			}
-			if (playingEl && playingText) {
-				if (state.currentlyPlaying?.name) {
-					playingEl.hidden = false;
-					playingEl.classList.add("is-live");
-					playingText.textContent = `Playing · ${state.currentlyPlaying.name}`;
-				} else {
-					playingEl.hidden = true;
-					playingEl.classList.remove("is-live");
-				}
-			}
-
-			syncTabs();
-
-			const list =
-				activeTab === "recent"
-					? (state.recent?.length ? state.recent : state.topPlayed ?? [])
-					: (state.topPlayed?.length ? state.topPlayed : state.recent ?? []);
-
-			if (list.length === 0) {
-				grid.innerHTML = `<li class="panel-empty">No public Steam games found.</li>`;
-				return;
-			}
-
-			grid.innerHTML = list
-				.map((game) => {
-					const hoursText = game.hours2Weeks
-						? `${fmtHours(game.hours2Weeks)} / 2w · ${fmtHours(game.hoursTotal)}`
-						: `${fmtHours(game.hoursTotal)} played`;
-					const dateHtml = game.lastPlayed
-						? `<span class="steam-date">${escapeHtml(game.lastPlayed.slice(5))}</span>`
-						: "";
-					return `<li class="steam-item"><a href="${escapeHtml(game.storeUrl)}" target="_blank" rel="noopener noreferrer" class="steam-card"><span class="steam-cover"><img src="${escapeHtml(game.coverUrl)}" alt="${escapeHtml(game.name)}" width="460" height="215" loading="lazy" decoding="async" /></span><span class="steam-info"><span class="steam-title" title="${escapeHtml(game.name)}">${escapeHtml(game.name)}</span><span class="steam-meta"><span class="steam-hours">${escapeHtml(hoursText)}</span>${dateHtml}</span></span></a></li>`;
-				})
-				.join("");
-		};
-
-		root.addEventListener("click", (event) => {
-			const target = event.target;
-			if (!(target instanceof Element)) return;
-			const tabBtn = target.closest<HTMLButtonElement>("[data-steam-tab]");
-			if (!tabBtn) return;
-			const next = tabBtn.dataset.steamTab === "recent" ? "recent" : "top";
-			if (next === activeTab) return;
-			activeTab = next;
-			userToggled = true;
-			render();
-		});
-
-		fetch("/api/steam.json")
-			.then((res) => (res.ok ? res.json() : null))
-			.then((fresh: SteamPayload | null) => {
-				if (!fresh || !fresh.configured) {
-					if (!state) {
-						grid.innerHTML = `<li class="panel-empty">Steam standby.</li>`;
-					}
-					return;
-				}
-				state = fresh;
-				if (!userToggled && fresh.defaultTab) {
-					activeTab = fresh.defaultTab;
-				}
-				render();
-			})
-			.catch(() => {
-				if (!state) {
-					grid.innerHTML = `<li class="panel-empty">Unable to load Steam activity.</li>`;
-				}
-			});
-	}
-
-	document.addEventListener("astro:page-load", initSteamWidget);
-	initSteamWidget();
-</script>

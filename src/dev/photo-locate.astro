@@ -1,55 +1,98 @@
 ---
 import Layout from "../layouts/Layout.astro";
+
+const field = "w-full min-h-11 rounded-[0.35rem] border border-border bg-background px-3 text-[0.9375rem] text-text";
+const action = "min-h-11 px-1 cursor-pointer enabled:hover:underline underline-offset-[0.3em] disabled:cursor-default disabled:opacity-45";
 ---
 
 <Layout title="Locate photos — Abner's CyberHome (dev)" description="Development-only photo location editor." wide>
-  <section class="locate-page" data-locate>
-    <header class="locate-heading">
-      <h1>Locate photos</h1>
-      <p class="locate-progress" data-locate-progress aria-live="polite"></p>
+  <section class="locate-page pt-8 pb-16 text-[0.8125rem]" data-locate>
+    <header class="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <h1 class="text-[1.5rem] tracking-[-0.03em]">Locate photos</h1>
+      <p class="text-subtext" data-locate-progress aria-live="polite"></p>
     </header>
 
-    <div class="locate-layout">
-      <aside class="locate-sidebar">
-        <div class="locate-filters" role="group" aria-label="Filter photos">
+    <fieldset disabled class="grid gap-4 min-[60rem]:grid-cols-[20rem_minmax(0,1fr)]" data-locate-editor>
+      <aside class="min-w-0">
+        <div class="mb-2 flex items-center justify-between gap-2" role="group" aria-label="Filter photos">
           <label><input type="checkbox" data-locate-unlocated /> Only unlocated</label>
-          <button type="button" data-locate-select-none>Clear selection</button>
+          <button class:list={[action, "text-subtext"]} type="button" data-locate-select-none>Clear selection</button>
         </div>
-        <ul class="locate-list" data-locate-list aria-label="Photos"></ul>
+        <ul class="grid max-h-[min(70vh,44rem)] gap-0.5 overflow-y-auto" data-locate-list aria-label="Photos"></ul>
+        <template data-locate-row>
+          <li class="locate-item grid grid-cols-[auto_3rem_minmax(0,1fr)] items-center gap-2.5 rounded-[0.35rem] px-2 py-1.5 leading-[1.4] hover:bg-hover">
+            <label class="contents cursor-pointer">
+              <span class="sr-only">Select photo</span>
+              <input class="col-start-1 row-start-1 cursor-pointer" type="checkbox" />
+              <span class="col-start-3 row-start-1 grid min-w-0">
+                <span class="truncate" data-title></span>
+                <span class="locate-item-meta truncate text-subtext"></span>
+              </span>
+            </label>
+            <button class="locate-item-thumb col-start-2 row-start-1 cursor-zoom-in" type="button" title="View large">
+              <img class="size-12 rounded-[0.2rem] object-cover" alt="" loading="lazy" />
+            </button>
+          </li>
+        </template>
       </aside>
 
-      <div class="locate-main">
-        <form class="locate-search" role="search" data-locate-search>
-          <label class="locate-search-field">
+      <div class="min-w-0">
+        <form class="mb-2 flex gap-3" role="search" data-locate-search>
+          <label class="min-w-0 flex-1">
             <span class="sr-only">Search for a place</span>
-            <input type="search" name="query" autocomplete="off" placeholder="Search a place, e.g. West Lake, Hangzhou" maxlength="200" />
+            <input class={field} type="search" name="query" autocomplete="off" placeholder="Search a place, e.g. West Lake, Hangzhou" maxlength="200" />
           </label>
-          <button type="submit">Search</button>
+          <button class:list={[action, "text-subtext"]} type="submit">Search</button>
         </form>
-        <ul class="locate-results" data-locate-results aria-label="Place search results" hidden></ul>
-        <div class="locate-map" data-locate-map></div>
-        <form class="locate-form" data-locate-form>
-          <p class="locate-selection" data-locate-selection>Select photos on the left, then click the map or paste coordinates.</p>
-          <div class="locate-fields">
-            <label>
+        <ul class="mb-3 grid max-h-64 overflow-y-auto rounded-[0.35rem] border border-border p-1" data-locate-results aria-label="Place search results" hidden></ul>
+        <template data-locate-empty>
+          <li class="px-2.5 py-2 text-[0.75rem] text-subtext"></li>
+        </template>
+        <template data-locate-place>
+          <li class="min-w-0">
+            <button class="grid w-full cursor-pointer rounded-[0.2rem] px-2.5 py-2 text-left leading-[1.4] hover:bg-hover" type="button">
+              <span data-place></span>
+              <span class="truncate text-[0.75rem] text-subtext" data-address></span>
+            </button>
+          </li>
+        </template>
+        <div class="h-[min(60vh,36rem)] rounded-[0.35rem] bg-surface" data-locate-map></div>
+        <form class="mt-4 grid gap-3 text-subtext" data-locate-form>
+          <p data-locate-selection>Select photos on the left, then click the map or paste coordinates.</p>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="grid gap-1">
               <span>Lat, lng (WGS-84)</span>
-              <input name="coordinates" autocomplete="off" spellcheck="false" placeholder="30.2431, 120.1500" />
+              <input class={field} name="coordinates" autocomplete="off" spellcheck="false" placeholder="30.2431, 120.1500" />
             </label>
-            <label>
+            <label class="grid gap-1">
               <span>Place name (optional)</span>
-              <input name="name" autocomplete="off" maxlength="80" placeholder="Hangzhou · West Lake" />
+              <input class={field} name="name" autocomplete="off" maxlength="80" placeholder="Hangzhou · West Lake" />
             </label>
           </div>
-          <div class="locate-actions">
-            <button type="submit" data-locate-save>Save to selected</button>
-            <button type="button" data-locate-reuse>Use last saved</button>
-            <button type="button" data-locate-clear>Remove location</button>
-            <button type="button" data-locate-delete>Delete photos</button>
-            <span class="locate-status" data-locate-status role="status"></span>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button class:list={[action, "font-medium text-text"]} type="submit" data-locate-save>Save to selected</button>
+            <button class={action} type="button" data-locate-reuse>Use last saved</button>
+            <button class={action} type="button" data-locate-clear>Remove location</button>
+            <button class:list={[action, "enabled:hover:text-[#d2483f]"]} type="button" data-locate-delete>Delete photos</button>
+            <span data-locate-status role="status">Loading photos…</span>
           </div>
         </form>
       </div>
-    </div>
+    </fieldset>
+
+    <dialog class="locate-viewer fixed inset-0 m-0 size-full max-h-none max-w-none flex-col overflow-hidden bg-[#0a0a0b] text-[#f2f2f3] open:flex backdrop:bg-black/80" aria-label="Photo preview">
+      <div class="locate-viewer-scroller flex min-h-0 flex-1 overflow-auto p-2">
+        <img class="m-auto max-h-full shrink-0 cursor-zoom-in object-contain" alt="" />
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-white/12 px-3 py-2">
+        <p class="truncate text-[#c9c9ce]" aria-live="polite"></p>
+        <span class="flex gap-4 text-[#d9d9de]">
+          <button class={action} type="button" data-prev>← Prev</button>
+          <button class={action} type="button" data-next>Next →</button>
+          <button class={action} type="button" data-close>Close</button>
+        </span>
+      </div>
+    </dialog>
   </section>
 </Layout>
 
@@ -58,135 +101,18 @@ import Layout from "../layouts/Layout.astro";
 </script>
 
 <style is:global>
-  .locate-page {
-    padding-block: 2rem 4rem;
+  .locate-page :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
-  .locate-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin-bottom: 1.25rem;
+  .locate-page fieldset button:enabled:hover:not([data-locate-delete]) {
+    color: var(--text);
   }
 
-  .locate-heading h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    letter-spacing: -0.03em;
-  }
-
-  .locate-progress,
-  .locate-selection,
-  .locate-status {
-    margin: 0;
-    color: var(--subtext);
-    font-size: 0.8125rem;
-  }
-
-  .locate-layout {
-    display: grid;
-    gap: 1rem;
-  }
-
-  @media (min-width: 60rem) {
-    .locate-layout {
-      grid-template-columns: 20rem minmax(0, 1fr);
-    }
-  }
-
-  .locate-filters {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-    font-size: 0.8125rem;
-  }
-
-  .locate-list {
-    display: grid;
-    gap: 2px;
-    max-height: min(70vh, 44rem);
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-  }
-
-  .locate-item {
-    display: grid;
-    grid-template-columns: auto 3rem minmax(0, 1fr);
-    align-items: center;
-    gap: 0.625rem;
-    padding: 0.375rem 0.5rem;
-    border-radius: 0.35rem;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-  }
-
-  .locate-item[hidden] {
-    display: none;
-  }
-
-  .locate-item:hover {
-    background: var(--hover);
-  }
-
-  /* Lay the label's children out as cells of the row grid. */
-  .locate-item-label {
-    display: contents;
-    cursor: pointer;
-  }
-
-  .locate-item input {
-    grid-column: 1;
-    grid-row: 1;
-    cursor: pointer;
-  }
-
-  .locate-page .locate-item-thumb {
-    grid-column: 2;
-    grid-row: 1;
-    min-height: 0;
-    padding: 0;
-    border-radius: 0.2rem;
-    line-height: 0;
-    cursor: zoom-in;
-  }
-
-  .locate-page .locate-item-thumb:hover:not(:disabled) {
-    text-decoration: none;
-  }
-
-  .locate-item input:checked ~ .locate-item-thumb img {
+  .locate-item:has(input:checked) img {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
-  }
-
-  .locate-item img {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.2rem;
-    object-fit: cover;
-  }
-
-  .locate-item-text {
-    display: grid;
-    grid-column: 3;
-    grid-row: 1;
-    min-width: 0;
-  }
-
-  .locate-item-text span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .locate-item-meta {
-    color: var(--subtext);
   }
 
   .locate-item[data-located="false"] .locate-item-meta {
@@ -194,175 +120,18 @@ import Layout from "../layouts/Layout.astro";
     font-style: italic;
   }
 
-  .locate-search {
-    display: flex;
-    gap: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .locate-search-field {
-    flex: 1;
-  }
-
-  .locate-search input,
-  .locate-fields input {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .locate-search input {
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.35rem;
-    background: var(--background);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.9375rem;
-  }
-
-  .locate-results {
-    display: grid;
-    max-height: 16rem;
-    margin: 0 0 0.75rem;
-    padding: 0.25rem;
-    overflow-y: auto;
-    border: 1px solid var(--border);
-    border-radius: 0.35rem;
-    list-style: none;
-  }
-
-  .locate-results[hidden] {
-    display: none;
-  }
-
-  .locate-page .locate-results button {
-    display: grid;
-    width: 100%;
-    min-height: 0;
-    padding: 0.5rem 0.625rem;
-    border-radius: 0.2rem;
-    color: var(--text);
-    line-height: 1.4;
-    text-align: left;
-  }
-
-  .locate-page .locate-results button:hover {
-    background: var(--hover);
-    text-decoration: none;
-  }
-
-  .locate-result-address,
-  .locate-results-empty {
-    overflow: hidden;
-    color: var(--subtext);
-    font-size: 0.75rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .locate-results-empty {
-    padding: 0.5rem 0.625rem;
-    white-space: normal;
-  }
-
-  .locate-map {
-    height: min(60vh, 36rem);
-    border-radius: 0.35rem;
-    background: var(--surface);
-  }
-
-  .locate-form {
-    display: grid;
-    gap: 0.75rem;
-    margin-top: 1rem;
-  }
-
-  .locate-fields {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  @media (min-width: 40rem) {
-    .locate-fields {
-      grid-template-columns: 1fr 1fr;
-    }
-  }
-
-  .locate-fields label {
-    display: grid;
-    gap: 0.25rem;
-    font-size: 0.8125rem;
-    color: var(--subtext);
-  }
-
-  .locate-fields input {
-    min-height: 2.75rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: 0.35rem;
-    background: var(--background);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.9375rem;
-  }
-
-  .locate-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-  }
-
-  .locate-page button {
-    min-height: 2.75rem;
-    padding: 0 0.25rem;
-    border: 0;
-    background: transparent;
-    color: var(--subtext);
-    font: inherit;
-    font-size: 0.8125rem;
-    cursor: pointer;
-  }
-
-  .locate-page button:hover:not(:disabled) {
-    color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-  }
-
-  .locate-page button[data-locate-save] {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  .locate-page button[data-locate-delete]:hover:not(:disabled) {
-    color: #d2483f;
-  }
-
-  .locate-page button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  .locate-page :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-
   .locate-dot span,
   .locate-pending span {
     display: block;
     width: 100%;
     height: 100%;
-    box-sizing: border-box;
     border: 2px solid var(--background);
     border-radius: 999px;
     background: var(--subtext);
     box-shadow: 0 0 0 1px var(--border-hover);
   }
 
-  .locate-dot span[data-selected] {
+  .locate-dot[data-selected] span {
     background: var(--accent);
   }
 
@@ -373,82 +142,13 @@ import Layout from "../layouts/Layout.astro";
     cursor: grab;
   }
 
-  .locate-viewer {
-    position: fixed;
-    inset: 0;
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: #0a0a0b;
-    color: #f2f2f3;
-    overflow: hidden;
+  .locate-viewer button:hover {
+    color: white;
   }
 
-  .locate-viewer[open] {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .locate-viewer::backdrop {
-    background: rgb(0 0 0 / 0.8);
-  }
-
-  .locate-viewer-scroller {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    padding: 0.5rem;
-    overflow: auto;
-  }
-
-  .locate-viewer-scroller img {
-    margin: auto;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    cursor: zoom-in;
-  }
-
-  .locate-viewer[data-zoom="actual"] .locate-viewer-scroller img {
+  .locate-viewer[data-zoom] img {
     max-width: none;
     max-height: none;
     cursor: zoom-out;
-  }
-
-  .locate-viewer-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 1rem;
-    padding: 0.5rem 0.75rem;
-    border-top: 1px solid rgb(255 255 255 / 0.12);
-  }
-
-  .locate-viewer-caption {
-    margin: 0;
-    overflow: hidden;
-    color: #c9c9ce;
-    font-size: 0.8125rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .locate-viewer-nav {
-    display: flex;
-    gap: 1rem;
-  }
-
-  .locate-page .locate-viewer button {
-    color: #d9d9de;
-  }
-
-  .locate-page .locate-viewer button:hover:not(:disabled) {
-    color: #fff;
   }
 </style>

@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { loadEnvFile } from 'node:process';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
@@ -5,7 +7,9 @@ import cloudflare from '@astrojs/cloudflare';
 import photoLocator from './src/integrations/photo-locator.mjs';
 import appleMusicAuth from './src/integrations/apple-music-auth.mjs';
 
-// https://astro.build/config
+// Read local server credentials at runtime. Vite inlines import.meta.env in Worker chunks.
+if (existsSync('.env')) loadEnvFile('.env');
+
 export default defineConfig({
 	site: 'https://luckyabner.com',
 	prefetch: {

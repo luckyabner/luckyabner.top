@@ -1,470 +1,125 @@
 ---
 import { SITE_TITLE } from "../consts";
-import catalog from "../data/photos.json";
-import { photoSrcset, type Photo } from "../lib/photos";
-import { formatPhotoEquipment, formatPhotoSettings } from "../lib/photo-exif.mjs";
+import { publishedPhotos as photos, photoLinkAttributes } from "../lib/photos";
 import Layout from "../layouts/Layout.astro";
 
-const photos = (catalog.photos as Photo[])
-  .filter((photo) => photo.published)
-  .sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
-const locatedCount = photos.filter((photo) => photo.location).length;
+const locatedCount = photos.filter(photo => photo.location).length;
+const controls = [
+  { label: "Map", title: "Show where the photos were taken", map: true },
+  { label: "Full frame", title: "Show each photo's full composition", map: false },
+].filter(control => !control.map || locatedCount);
 ---
-
 <Layout title={`Photos — ${SITE_TITLE}`} description="Photographs." wide>
-  <section class="photos-page" aria-labelledby="photos-title" data-photos data-view="cover">
-    <header class="photos-heading">
-      <h1 id="photos-title">Photos</h1>
-      {
-        photos.length > 0 && (
-          <div class="photos-controls">
-          {locatedCount > 0 && (
-            <button
-              type="button"
-              class="photos-view-toggle"
-              aria-pressed="false"
-              aria-controls="photo-grid photo-map"
-              title="Show where the photos were taken"
-              data-photo-map-toggle
-              hidden
-            >
-              <svg class="photos-view-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-                <circle class="photos-view-composition" cx="12" cy="10" r="3" />
+  <section class="pt-1 pb-8" aria-labelledby="photos-title" data-photos data-view="cover">
+    <header class="flex flex-wrap min-h-11 items-center justify-between gap-4 mb-5">
+      <h1 id="photos-title" class="font-serif text-[clamp(1.75rem,1.45rem+0.9vw,2.15rem)] tracking-[-.02em] leading-[1.15]">Photos</h1>
+      {photos.length > 0 && (
+        <div class="flex items-center gap-2">
+          {controls.map(({ label, title, map }) => (
+            <button type="button" class="photos-view-toggle" title={title} hidden
+              aria-pressed="false" aria-controls={map ? "photo-grid photo-map" : "photo-grid"}
+              data-photo-map-toggle={map || undefined} data-photo-toggle={!map || undefined}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                {map ? (
+                  <>
+                    <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
+                    <circle cx="12" cy="10" r="3" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4" />
+                    <rect x="6" y="6" width="12" height="12" rx="1" />
+                  </>
+                )}
               </svg>
-              <span>Map</span>
+              {label}
             </button>
-          )}
-          <button
-            type="button"
-            class="photos-view-toggle"
-            aria-pressed="false"
-            aria-controls="photo-grid"
-            title="Show each photo's full composition"
-            data-photo-toggle
-            hidden
-          >
-            <svg class="photos-view-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4" />
-              <rect class="photos-view-composition" x="6" y="6" width="12" height="12" rx="1" />
-            </svg>
-            <span>Full frame</span>
-          </button>
-          </div>
-        )
-      }
-    </header>
-
-    {
-      locatedCount > 0 && (
-        <div id="photo-map" class="photo-map" role="region" aria-label={`Map of ${locatedCount} photo locations`} data-photo-map hidden>
-          <p class="photo-map-status" data-photo-map-status>Loading map…</p>
-        </div>
-      )
-    }
-
-    {
-      photos.length > 0 ? (
-        <ol id="photo-grid" class="photo-grid" aria-label="Photographs, newest first">
-          {photos.map((photo, index) => (
-            <li>
-              <a
-                class="photo-link"
-                href={photo.large.src}
-                data-astro-reload
-                data-astro-prefetch="false"
-                data-pswp-width={photo.large.width}
-                data-pswp-height={photo.large.height}
-                data-pswp-srcset={photoSrcset([...photo.thumbnails, photo.large])}
-                data-cropped="true"
-                data-photo-title={photo.title}
-                data-photo-settings={formatPhotoSettings(photo.exif)}
-                data-photo-equipment={formatPhotoEquipment(photo.exif)}
-                data-photo-location={photo.location?.name}
-                data-photo-lat={photo.location?.lat}
-                data-photo-lng={photo.location?.lng}
-                style={{ "--photo-color": photo.placeholder }}
-              >
-                <img
-                  src={photo.thumbnails[0].src}
-                  width={photo.thumbnails[0].width}
-                  height={photo.thumbnails[0].height}
-                  alt={photo.alt}
-                  loading={index < 4 ? "eager" : "lazy"}
-                  fetchpriority={index === 0 ? "high" : "auto"}
-                  decoding="async"
-                />
-                <span class="photo-error" hidden>Photo unavailable. Open image.</span>
-              </a>
-            </li>
           ))}
-        </ol>
-      ) : (
-        <p class="photos-empty">No photos published yet.</p>
-      )
-    }
+        </div>
+      )}
+    </header>
+    {locatedCount > 0 && (
+      <div id="photo-map" class="photo-map" role="region" aria-label={`Map of ${locatedCount} photo locations`} data-photo-map hidden>
+        <p class="absolute inset-0 grid place-items-center text-subtext text-[.8125rem]" data-photo-map-status>Loading map…</p>
+      </div>
+    )}
+    {photos.length ? (
+      <ol id="photo-grid" class="grid grid-cols-1 sm:grid-cols-2 min-[60rem]:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4"
+        aria-label="Photographs, newest first">
+        {photos.map((photo, index) => (
+          <li class="min-w-0">
+            <a class="photo-link" {...photoLinkAttributes(photo)} data-photo-lat={photo.location?.lat}
+              data-photo-lng={photo.location?.lng} style={{ "--photo-color": photo.placeholder }}>
+              <img class="absolute inset-0 size-full min-h-0 object-cover" src={photo.thumbnails[0].src}
+                width={photo.thumbnails[0].width} height={photo.thumbnails[0].height} alt={photo.alt}
+                loading={index < 4 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : "auto"} decoding="async" />
+              <span class="photo-error place-self-center p-4 text-[.8125rem] text-center" hidden>Photo unavailable. Open image.</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : <p class="text-subtext">No photos published yet.</p>}
   </section>
 </Layout>
-
 <script>
   import "../scripts/photos";
 </script>
 
 <style is:global>
-  .site-main.site-main-wide {
-    width: min(100%, 90rem);
-  }
-
-  .photos-page {
-    padding-block: 0.25rem 2rem;
-  }
-
-  .photos-heading {
-    display: flex;
-    min-height: 2.75rem;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.25rem;
-  }
-
-  .photos-heading h1 {
-    margin: 0;
-    color: var(--text);
-    font-family: var(--font-serif);
-    font-size: clamp(1.75rem, 1.45rem + 0.9vw, 2.15rem);
-    font-weight: 400;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-  }
+  @reference "../styles/global.css";
 
   .photos-view-toggle {
-    display: inline-flex;
-    min-height: 2.25rem;
-    align-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--glass-border);
-    border-radius: 999px;
-    background: var(--glass);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    color: var(--text-secondary);
-    font-family: var(--font-sans);
-    font-size: 0.8125rem;
-    font-weight: 500;
-    line-height: 1.4;
-    white-space: nowrap;
-    cursor: pointer;
-    box-shadow: var(--glass-shadow);
+    @apply inline-flex min-h-9 items-center gap-[.45rem] py-[.35rem] px-[.9rem] text-text-secondary text-[.8125rem] font-medium leading-[1.4] whitespace-nowrap cursor-pointer;
     -webkit-tap-highlight-color: transparent;
-    transition:
-      color 180ms var(--ease-out-quart),
-      border-color 180ms var(--ease-out-quart),
-      background-color 180ms var(--ease-out-quart);
   }
-
-  .photos-controls {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .photos-view-toggle[hidden],
-  .photo-grid[hidden],
-  .photo-map[hidden] {
-    display: none;
-  }
-
-  .photos-view-toggle:hover {
-    border-color: var(--border-hover);
-    color: var(--text);
-  }
-
-  .photos-view-toggle:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 4px;
-  }
-
-  .photos-view-icon {
-    flex: none;
-  }
-
-  .photos-view-composition {
-    fill: currentColor;
-    fill-opacity: 0.06;
+  .photos-view-toggle:hover { @apply border-border-hover text-text; }
+  .photos-view-toggle:focus-visible { outline-offset: 4px; }
+  .photos-view-toggle :is(circle, rect) {
+    @apply fill-current origin-center;
+    fill-opacity: .06;
     transform-box: fill-box;
-    transform-origin: center;
     transition: transform 220ms var(--ease-out-quart), fill-opacity 180ms var(--ease-out-quart);
   }
-
-  .photos-view-toggle[aria-pressed="true"] {
-    border-color: var(--text);
-    background: var(--text);
-    color: var(--background);
-    font-weight: 500;
+  .photos-view-toggle[aria-pressed="true"] { @apply border-text bg-text text-background; }
+  .photos-view-toggle[aria-pressed="true"] :is(circle, rect) { transform: scale(1.15, .75); fill-opacity: .35; }
+  #photo-grid li { content-visibility: auto; contain-intrinsic-size: auto 280px; }
+  .photo-link {
+    @apply relative grid aspect-square overflow-hidden rounded-[.875rem];
+    background: var(--photo-color, var(--surface));
+    box-shadow: var(--photo-shadow);
   }
-
-  .photos-view-toggle[aria-pressed="true"] .photos-view-composition {
-    transform: scale(1.15, 0.75);
-    fill-opacity: 0.35;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .photos-view-toggle,
-    .photos-view-composition {
-      transition: none;
-    }
-  }
+  [data-view="contain"] .photo-link, .photo-link[data-failed] { @apply bg-surface; }
+  [data-view="contain"] .photo-link img { @apply object-contain; }
 
   .photo-map {
-    position: relative;
-    z-index: 0;
-    height: clamp(22rem, 72vh, 48rem);
-    overflow: hidden;
-    border: 1px solid var(--glass-border);
-    border-radius: 1.25rem;
-    background: var(--surface);
+    @apply relative z-0 h-[clamp(22rem,72vh,48rem)] overflow-hidden border border-glass-border rounded-[1.25rem] bg-surface;
     box-shadow: var(--glass-shadow);
     font: inherit;
   }
-
-  .photo-map-status {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    color: var(--subtext);
-    font-size: 0.8125rem;
-  }
-
   .photo-map .leaflet-control-attribution {
+    @apply text-subtext text-[.6875rem];
     background: color-mix(in oklch, var(--background) 82%, transparent);
-    color: var(--subtext);
-    font-size: 0.6875rem;
   }
-
-  .photo-map .leaflet-control-attribution a {
-    color: inherit;
-  }
-
-  .photo-map .leaflet-bar {
-    border: 1px solid var(--border);
-    border-radius: 0.35rem;
-    box-shadow: none;
-  }
-
-  .photo-map .leaflet-bar a {
-    width: 2.25rem;
-    height: 2.25rem;
-    border-color: var(--border);
-    background: var(--background);
-    color: var(--text);
-    line-height: 2.25rem;
-  }
-
-  .photo-map .leaflet-bar a:hover {
-    background: var(--hover);
-  }
-
-  .photo-map .leaflet-bar a.leaflet-disabled {
-    color: var(--muted);
-  }
-
-  .photo-pin {
-    position: relative;
-    border-radius: 999px;
-  }
-
-  .photo-pin:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
-
+  .photo-map .leaflet-control-attribution a { color: inherit; }
+  .photo-map .leaflet-bar { @apply border border-border rounded-[.35rem] shadow-none; }
+  .photo-map .leaflet-bar a { @apply size-9 border-border bg-background text-text leading-9 hover:bg-hover; }
+  .photo-map .leaflet-bar a.leaflet-disabled { @apply text-muted; }
+  .photo-pin { @apply rounded-full; }
+  .photo-pin:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   .photo-pin-image {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    border: 2px solid var(--background);
-    border-radius: 999px;
+    @apply block size-full overflow-hidden border-2 border-background rounded-full;
     background: var(--photo-color, var(--surface));
-    box-shadow: 0 1px 4px oklch(0% 0 0 / 0.28);
+    box-shadow: 0 1px 4px #00000047;
     transition: transform 160ms var(--ease-out-quart);
   }
-
-  .photo-pin:hover .photo-pin-image {
-    transform: scale(1.08);
-  }
-
-  .photo-pin-image img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
+  .photo-pin:hover .photo-pin-image { transform: scale(1.08); }
+  .photo-pin-image img { @apply block size-full object-cover; }
   .photo-pin-count {
-    position: absolute;
-    top: -0.25rem;
-    right: -0.375rem;
-    min-width: 1.375rem;
-    padding: 0 0.3rem;
-    border: 2px solid var(--background);
-    border-radius: 999px;
-    background: var(--text);
-    color: var(--background);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1.125rem;
-    text-align: center;
+    @apply absolute -top-1 -right-1.5 min-w-[1.375rem] px-[.3rem] border-2 border-background rounded-full;
+    @apply bg-text text-background text-[.6875rem] font-medium leading-[1.125rem] text-center;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .photo-pin-image {
-      transition: none;
-    }
-  }
-
-  .photo-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .photo-grid li {
-    min-width: 0;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 280px;
-  }
-
-  .photo-link {
-    position: relative;
-    display: grid;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 0.875rem;
-    background: var(--photo-color, var(--surface));
-    color: var(--text);
-    text-decoration: none;
-    box-shadow: var(--photo-shadow);
-  }
-
-  .photo-link img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    object-fit: cover;
-    position: absolute;
-    inset: 0;
-  }
-
-  .photo-link img[hidden] {
-    display: none;
-  }
-
-  [data-view="contain"] .photo-link {
-    background: var(--surface);
-  }
-
-  [data-view="contain"] .photo-link img {
-    object-fit: contain;
-  }
-
-  .photo-link[data-failed] {
-    background: var(--surface);
-  }
-
-  .photo-error {
-    place-self: center;
-    padding: 1rem;
-    font-size: 0.8125rem;
-    text-align: center;
-  }
-
-  .photos-empty {
-    margin: 0;
-    color: var(--subtext);
-    font-size: 1rem;
-  }
-
-  .pswp {
-    --pswp-bg: #161513;
-    --pswp-icon-color: #f3f0ea;
-    --pswp-icon-color-secondary: #161513;
-    --pswp-error-text-color: #f3f0ea;
-    font-family: var(--font-sans);
-  }
-
-  .pswp__button:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -4px;
-  }
-
-  .pswp__photo-caption {
-    position: absolute;
-    bottom: max(1rem, env(safe-area-inset-bottom));
-    left: 50%;
-    width: min(48rem, calc(100% - 2rem));
-    max-width: calc(100% - 3rem);
-    padding: 0.5rem 0.75rem;
-    background: #161513;
-    color: #f3f0ea;
-    font-size: 0.8125rem;
-    line-height: 1.5;
-    text-align: center;
-    transform: translateX(-50%);
-    pointer-events: none;
-    overflow-wrap: anywhere;
-  }
-
-  .pswp__photo-caption[hidden],
-  .pswp__photo-caption p[hidden] {
-    display: none;
-  }
-
-  .pswp__photo-caption p {
-    margin: 0;
-  }
-
-  .pswp__photo-caption p + p:not([hidden]) {
-    margin-top: 0.25rem;
-  }
-
-  .pswp__photo-equipment,
-  .pswp__photo-location {
-    color: #c8c5c1;
-  }
-
-  .pswp__photo-title,
-  .pswp__photo-equipment {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-  }
-
-  @media (min-width: 40rem) {
-    .photo-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-  }
-
-  @media (min-width: 60rem) {
-    .photo-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 80rem) {
-    .photo-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
+  .pswp__button:focus-visible { outline: 2px solid var(--focus); outline-offset: -4px; }
+  .pswp__photo-caption { background: #161513; }
+  .pswp__photo-title, .pswp__photo-equipment { @apply line-clamp-2; }
 </style>

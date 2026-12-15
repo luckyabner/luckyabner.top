@@ -1,220 +1,62 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
+import { GITHUB_USERNAME } from "../../consts";
 import type { GitHubCalendarData } from "../../lib/github";
 
-interface Props {
-	data: GitHubCalendarData | null;
-	username: string;
-}
-
-const { data, username } = Astro.props;
-const profileUrl = `https://github.com/${username}`;
-const defaultReadout = "Past 52 weeks";
+interface Props { data: GitHubCalendarData | null; version: string }
+const { data, version } = Astro.props;
+const days = data?.weeks.flat().filter(day => day !== null) ?? [];
+const stats = data ? [
+	["Last 30d", data.last30Days.toLocaleString("en-US")],
+	["Best day", data.bestDay ? `${data.bestDay.count} · ${data.bestDay.date.slice(5)}` : "—"],
+	["Longest streak", `${data.longestStreak}d`],
+	["Active days", `${data.activeDays} / ${days.length}`],
+] : [];
 ---
-
-<section
-	class="glass-panel commit-ribbon"
-	aria-labelledby="github-calendar-title"
-	data-github-console
->
+<section class="glass-panel commit-ribbon" aria-labelledby="github-calendar-title" data-panel="github" data-version={version}>
 	<div class="panel-header">
 		<div class="panel-heading-group">
 			<h2 id="github-calendar-title" class="editorial-heading">Commits</h2>
-			<a
-				href={profileUrl}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="subtle-handle"
-			>
-				@{username}
-				<ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
+			<a href={`https://github.com/${GITHUB_USERNAME}`} target="_blank" rel="noopener noreferrer" class="subtle-handle">
+				@{GITHUB_USERNAME} <ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
 			</a>
 		</div>
-
 		<div class="commit-header-right">
-			<span class="commit-readout" data-gh-readout>
-				{defaultReadout}
-			</span>
+			<span class="commit-readout">Past 52 weeks</span>
 			<div class="commit-legend" aria-hidden="true">
-				<span class="gh-cell" data-level="0"></span>
-				<span class="gh-cell" data-level="1"></span>
-				<span class="gh-cell" data-level="2"></span>
-				<span class="gh-cell" data-level="3"></span>
-				<span class="gh-cell" data-level="4"></span>
+				{[0, 1, 2, 3, 4].map(level => <span class="gh-cell" data-level={level} />)}
 			</div>
 		</div>
 	</div>
-
-	{
-		data && (
+	{data ? (
+		<>
 			<div class="commit-hero-row">
 				<div class="ai-hero-metric">
-					<span class="ai-hero-value" data-gh-total>
-						{data.totalContributions.toLocaleString("en-US")}
-					</span>
+					<span class="ai-hero-value">{data.totalContributions.toLocaleString("en-US")}</span>
 					<span class="ai-hero-unit">contributions / yr</span>
 				</div>
-				<span class="ai-peak-pill" data-gh-streak-pill>
-					{data.currentStreak}d streak
-				</span>
+				<span class="ai-peak-pill">{data.currentStreak}d streak</span>
 			</div>
-		)
-	}
-
-	<div class="gh-matrix-scroll" data-gh-matrix-wrap>
-		{
-			data ? (
-				<div class="gh-matrix-inner" style={`--gh-weeks: ${data.weeks.length};`}>
+			<div class="gh-matrix-scroll">
+				<div class="gh-matrix-inner" style={`--gh-weeks: ${data.weeks.length}`}>
 					<div class="gh-months" aria-hidden="true">
-						{data.months.map((m) => (
-							<span
-								class="gh-month-label"
-								style={`grid-column-start: ${m.weekIndex + 1};`}
-							>
-								{m.label}
-							</span>
-						))}
+						{data.months.map(m => <span class="gh-month-label" style={`grid-column-start: ${m.weekIndex + 1}`}>{m.label}</span>)}
 					</div>
-
-					<div class="gh-weeks" role="grid" aria-label="GitHub contribution calendar">
-						{data.weeks.map((week) => (
-							<div class="gh-week" role="row">
-								{week.map((day) =>
-									day ? (
-										<button
-											type="button"
-											class="gh-cell"
-											data-level={day.level}
-											data-date={day.date}
-											data-count={day.count}
-											aria-label={`${day.date}: ${day.count} contributions`}
-										></button>
-									) : (
-										<span class="gh-cell is-pad" aria-hidden="true"></span>
-									),
-								)}
+					<div class="gh-weeks" role="group" aria-label="GitHub contribution calendar. Navigate with the arrow keys.">
+						{data.weeks.map(week => (
+							<div class="gh-week">
+								{week.map(day => day ? (
+									<button data-level={day.level} tabindex={day === days.at(-1) ? 0 : -1}
+										aria-label={`${day.date} · ${day.count} ${day.count === 1 ? "contribution" : "contributions"}`} />
+								) : <span class="gh-cell is-pad" aria-hidden="true" />)}
 							</div>
 						))}
 					</div>
 				</div>
-			) : (
-				<p class="panel-empty">Unable to load GitHub contribution calendar.</p>
-			)
-		}
-	</div>
-
-	{
-		data && (
-			<dl class="commit-stats-row" data-gh-stats>
-				<div class="commit-stat">
-					<dt>Last 30d</dt>
-					<dd data-gh-30d>{data.last30Days.toLocaleString("en-US")}</dd>
-				</div>
-				<div class="commit-stat">
-					<dt>Best day</dt>
-					<dd data-gh-best>
-						{data.bestDay
-							? `${data.bestDay.count} · ${data.bestDay.date.slice(5)}`
-							: "—"}
-					</dd>
-				</div>
-				<div class="commit-stat">
-					<dt>Longest streak</dt>
-					<dd data-gh-longest>{data.longestStreak}d</dd>
-				</div>
-				<div class="commit-stat">
-					<dt>Active days</dt>
-					<dd data-gh-active>{data.activeDays} / 365</dd>
-				</div>
+			</div>
+			<dl class="commit-stats-row">
+				{stats.map(([label, value]) => <div class="commit-stat"><dt>{label}</dt><dd>{value}</dd></div>)}
 			</dl>
-		)
-	}
+		</>
+	) : <p class="panel-empty">Unable to load GitHub contribution calendar.</p>}
 </section>
-
-<script>
-	function initGitHubConsole() {
-		const root = document.querySelector<HTMLElement>("[data-github-console]");
-		if (!root || root.dataset.bound === "true") return;
-		root.dataset.bound = "true";
-
-		const readout = root.querySelector<HTMLElement>("[data-gh-readout]");
-		const defaultReadout = readout?.textContent?.trim() || "Past 52 weeks";
-
-		const showCell = (target: EventTarget | null) => {
-			if (!(target instanceof HTMLElement)) return;
-			const cell = target.closest<HTMLElement>(".gh-cell[data-date]");
-			if (!cell || !readout) return;
-			const date = cell.dataset.date ?? "";
-			const count = Number(cell.dataset.count ?? "0");
-			readout.textContent = `${date} · ${count} ${count === 1 ? "commit" : "commits"}`;
-		};
-
-		root.addEventListener("pointerover", (event) => showCell(event.target));
-		root.addEventListener("focusin", (event) => showCell(event.target));
-		root.addEventListener("pointerleave", () => {
-			if (readout) readout.textContent = defaultReadout;
-		});
-
-		fetch("/api/github.json")
-			.then((res) => (res.ok ? res.json() : null))
-			.then((fresh) => {
-				if (!fresh || !Array.isArray(fresh.weeks) || fresh.weeks.length === 0) return;
-
-				const totalEl = root.querySelector<HTMLElement>("[data-gh-total]");
-				if (totalEl) {
-					totalEl.textContent = Number(fresh.totalContributions).toLocaleString("en-US");
-				}
-				const streakPill = root.querySelector<HTMLElement>("[data-gh-streak-pill]");
-				if (streakPill) {
-					streakPill.textContent = `${fresh.currentStreak}d streak`;
-				}
-				const d30El = root.querySelector<HTMLElement>("[data-gh-30d]");
-				if (d30El && typeof fresh.last30Days === "number") {
-					d30El.textContent = fresh.last30Days.toLocaleString("en-US");
-				}
-				const bestEl = root.querySelector<HTMLElement>("[data-gh-best]");
-				if (bestEl && fresh.bestDay?.date) {
-					bestEl.textContent = `${fresh.bestDay.count} · ${String(fresh.bestDay.date).slice(5)}`;
-				}
-				const longestEl = root.querySelector<HTMLElement>("[data-gh-longest]");
-				if (longestEl && typeof fresh.longestStreak === "number") {
-					longestEl.textContent = `${fresh.longestStreak}d`;
-				}
-				const activeEl = root.querySelector<HTMLElement>("[data-gh-active]");
-				if (activeEl && typeof fresh.activeDays === "number") {
-					activeEl.textContent = `${fresh.activeDays} / 365`;
-				}
-
-				const wrap = root.querySelector<HTMLElement>("[data-gh-matrix-wrap]");
-				if (!wrap) return;
-
-				const weeksHtml = fresh.weeks
-					.map(
-						(week: Array<{ date: string; count: number; level: number } | null>) =>
-							`<div class="gh-week" role="row">${week
-								.map((day) =>
-									day
-										? `<button type="button" class="gh-cell" data-level="${day.level}" data-date="${day.date}" data-count="${day.count}" aria-label="${day.date}: ${day.count} contributions"></button>`
-										: `<span class="gh-cell is-pad" aria-hidden="true"></span>`,
-								)
-								.join("")}</div>`,
-					)
-					.join("");
-
-				const monthsHtml = (fresh.months ?? [])
-					.map(
-						(m: { label: string; weekIndex: number }) =>
-							`<span class="gh-month-label" style="grid-column-start: ${m.weekIndex + 1};">${m.label}</span>`,
-					)
-					.join("");
-
-				wrap.innerHTML = `<div class="gh-matrix-inner" style="--gh-weeks: ${fresh.weeks.length};"><div class="gh-months" aria-hidden="true">${monthsHtml}</div><div class="gh-weeks" role="grid" aria-label="GitHub contribution calendar">${weeksHtml}</div></div>`;
-			})
-			.catch(() => {
-				// Keep build-time snapshot when offline.
-			});
-	}
-
-	document.addEventListener("astro:page-load", initGitHubConsole);
-	initGitHubConsole();
-</script>

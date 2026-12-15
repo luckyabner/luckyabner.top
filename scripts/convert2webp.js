@@ -1,44 +1,28 @@
-import fs from "fs";
-import path from "path";
+// Standalone converter for src/images. The gallery uses photos:prepare instead.
+import { readdir, unlink, writeFile } from "node:fs/promises";
+import { join, parse } from "node:path";
+import { parseArgs } from "node:util";
 import sharp from "sharp";
 
-// === 配置 ===
-const inputDir = "./src/images"; // 要扫描的目录（可改成 . 表示当前目录）
-const deleteOriginal = true; // ✅ 转换成功后是否删除原图
+const { values } = parseArgs({ options: { "delete-original": { type: "boolean" } } });
+const directory = "src/images";
+const entries = await readdir(directory, { withFileTypes: true }).catch(error => {
+  if (error.code !== "ENOENT") throw error;
+  console.log(`No images to convert in ${directory}.`);
+  return [];
+});
 
-async function convertToWebp() {
-  const files = fs.readdirSync(inputDir);
-
-  for (const file of files) {
-    const lower = file.toLowerCase();
-    const ext = path.extname(lower)
-    const baseName = path.basename(file, ext);
-
-    // 仅处理 jpg / jpeg / png
-    if ([".jpg", ".jpeg", ".png"].includes(ext)) {
-      const inputPath = path.join(inputDir, file);
-      const outputPath = path.join(inputDir, `${baseName}.webp`);
-
-      try {
-        await sharp(inputPath)
-          .rotate()
-          .webp({ quality: 85 })
-          .toFile(outputPath);
-
-        console.log(`✅ 已转换: ${file} → ${baseName}.webp`);
-
-        if (deleteOriginal) {
-          fs.unlinkSync(inputPath);
-          console.log(`🗑️ 已删除原图: ${file}`);
-        }
-      } catch (err) {
-        console.error(`❌ 转换失败: ${file}`, err);
-      }
-    }
+for (const file of entries) {
+  if (!file.isFile() || !/\.(?:jpe?g|png)$/i.test(file.name)) continue;
+  const input = join(directory, file.name);
+  const output = join(directory, parse(file.name).name + ".webp");
+  try {
+    const webp = await sharp(input).rotate().webp({ quality: 85 }).toBuffer();
+    await writeFile(output, webp, { flag: "wx" });
+    if (values["delete-original"]) await unlink(input);
+    console.log(`${input} → ${output}`);
+  } catch (error) {
+    process.exitCode = 1;
+    console.error(`${input}: ${error.message}`);
   }
-
-  console.log("🎉 所有图片已转换完成！");
 }
-
-// === 执行 ===
-convertToWebp();

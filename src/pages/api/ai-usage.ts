@@ -1,81 +1,42 @@
 import type { APIRoute } from "astro";
-import {
-	resolveAiUsageSyncToken,
-	sanitizeAiUsagePayload,
-	saveAiUsage,
-} from "../../lib/ai-usage";
+import { readText } from "../../lib/upstream.ts";
+import { resolveAiUsageSyncToken, sanitizeAiUsagePayload, saveAiUsage } from "../../lib/ai-usage.ts";
 
 export const prerender = false;
 
 function timingSafeEqual(a: string, b: string): boolean {
 	if (a.length !== b.length) return false;
 	let diff = 0;
-	for (let i = 0; i < a.length; i += 1) {
-		diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-	}
+	for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
 	return diff === 0;
 }
 
+function fail(status: number, error: string) {
+	return Response.json({ error }, { status, headers: { "Cache-Control": "no-store" } });
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
-	const runtimeEnv = locals.runtime?.env as Record<string, unknown> | undefined;
-	const expectedToken = resolveAiUsageSyncToken(runtimeEnv);
-
-	if (!expectedToken) {
-		return new Response(JSON.stringify({ error: "Sync token not configured" }), {
-			status: 503,
-			headers: { "Content-Type": "application/json; charset=utf-8" },
-		});
-	}
-
-	const authHeader = request.headers.get("authorization") ?? "";
-	const providedToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-
-	if (!providedToken || !timingSafeEqual(providedToken, expectedToken)) {
-		return new Response(JSON.stringify({ error: "Unauthorized" }), {
-			status: 401,
-			headers: { "Content-Type": "application/json; charset=utf-8" },
-		});
+	const env = locals.runtime?.env;
+	const token = resolveAiUsageSyncToken(env);
+	if (!token) return fail(503, "Sync token not configured");
+	const auth = request.headers.get("authorization") ?? "";
+	if (!auth.startsWith("Bearer ") || !timingSafeEqual(auth.slice(7).trim(), token)) {
+		return fail(401, "Unauthorized");
 	}
 
 	let body: unknown;
 	try {
-		body = await request.json();
+		const text = request.body ? await readText(request.body, 512 * 1024) : "";
+		if (text === null) return fail(413, "AI usage payload too large");
+		body = JSON.parse(text);
 	} catch {
-		return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-			status: 400,
-			headers: { "Content-Type": "application/json; charset=utf-8" },
-		});
+		return fail(400, "Invalid JSON body");
 	}
+	const data = sanitizeAiUsagePayload(body);
+	if (!data) return fail(400, "Invalid AI usage payload");
+	if (!(await saveAiUsage(env, data))) return fail(503, "CYBERHOME_KV binding unavailable");
 
-	const sanitized = sanitizeAiUsagePayload(body);
-	if (!sanitized) {
-		return new Response(JSON.stringify({ error: "Invalid AI usage payload" }), {
-			status: 400,
-			headers: { "Content-Type": "application/json; charset=utf-8" },
-		});
-	}
-
-	const saved = await saveAiUsage(runtimeEnv, sanitized);
-	if (!saved) {
-		return new Response(JSON.stringify({ error: "CYBERHOME_KV binding unavailable" }), {
-			status: 503,
-			headers: { "Content-Type": "application/json; charset=utf-8" },
-		});
-	}
-
-	return new Response(
-		JSON.stringify({
-			ok: true,
-			updatedAt: sanitized.updatedAt,
-			totalTokens: sanitized.totalTokens,
-			days: sanitized.days.length,
-		}),
-		{
-			status: 200,
-			headers: {
-				"Content-Type": "application/json; charset=utf-8",
-				"Cache-Control": "no-store",
-			},
-		},
-	);
+	return Response.json({
+		ok: true, updatedAt: data.updatedAt, totalTokens: data.totalTokens, days: data.days.length,
+	}, { headers: { "Cache-Control": "no-store" } });
 };

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import sharp from "sharp";
-import { readExifTags } from "../lib/photo-exif.mjs";
+import { assertPublishedExif, readExifTags } from "../lib/photo-exif.mjs";
 import { formatPhotoSettings, formatPhotoEquipment } from "../../src/lib/photo-exif.mjs";
 import { preparePhotos } from "../prepare-photos.mjs";
 import { CATALOG_PATH, META_PATH, checkCatalog, readJson, validateOverrides } from "../lib/photo-catalog.mjs";
@@ -183,7 +183,8 @@ test("a failed re-export preserves the published version and leaves no partial t
   const result = await preparePhotos({ root, now, log });
   assert.equal(result.failed, 1);
   assert.equal(await readFile(join(root, CATALOG_PATH), "utf8"), before);
-  assert.deepEqual(await readdir(join(root, ".photos-local/cache")), []);
+  assert.deepEqual(await readdir(join(root, ".photos-local/cache")), ["sources.json"]);
+  assert.equal((await readJson(join(root, ".photos-local/cache/sources.json"))).files["a.jpg"], undefined);
   assert.equal(await readFile(source, "utf8"), "broken export");
   await checkCatalog(root);
 });
@@ -214,6 +215,15 @@ test("hundreds of imports retain deterministic ordering and incremental output",
   const repeated = await preparePhotos({ root, now, log });
   assert.equal(repeated.unchanged, 300);
   assert.equal(await readFile(join(root, CATALOG_PATH), "utf8"), before);
+});
+
+test("build rejects stray exports without deleting or publishing them", async t => {
+  const root = await fixture(t);
+  await preparePhotos({ root, now, log });
+  const stray = join(root, "public/photos/original.jpg");
+  await writeFile(stray, "private");
+  await assert.rejects(checkCatalog(root), /Unlisted public photo file: original.jpg/);
+  assert.equal(await readFile(stray, "utf8"), "private");
 });
 
 test("clean build validation catches missing assets and rejects unsafe or malformed metadata", async (t) => {
@@ -367,4 +377,110 @@ test("pasted coordinates accept common separators and correct a reversed lng, la
   assert.deepEqual(parseCoordinates("43.8256, 87.6168", lhasa), { lat: 43.8256, lng: 87.6168, swapped: false });
   assert.deepEqual(parseCoordinates("2.3522, 48.8566", { lat: 48.85, lng: 2.35 }), { lat: 48.8566, lng: 2.3522, swapped: true });
   for (const text of ["", "30.2", "200, 100", "abc, 120", "1, 2, 3"]) assert.equal(parseCoordinates(text), null);
+});
+
+test("corrupt cache, truncated outputs and changed originals force recovery", async (t) => {
+  const root = await fixture(t);
+  const source = join(root, ".photos-local/inbox/a.jpg");
+  const path = join(root, CATALOG_PATH);
+  const exportImage = (model) => image(32, 32).withExif({ IFD0: { Model: model } }).jpeg().toBuffer();
+  await writeFile(source, await exportImage("Camera A"));
+  await preparePhotos({ root, now, log });
+  const photo = (await readJson(path)).photos[0];
+  await writeFile(join(root, ".photos-local/cache/sources.json"), "{");
+  assert.equal((await preparePhotos({ root, now, log })).unchanged, 1);
+  await writeFile(join(root, "public", photo.large.src), "");
+  assert.equal((await preparePhotos({ root, now, log })).updated, 1);
+  await checkCatalog(root);
+  const replacement = await exportImage("Camera B");
+  assert.equal(replacement.length, photo.sourceBytes);
+  await writeFile(source + ".new", replacement);
+  await rename(source + ".new", source);
+  assert.equal((await preparePhotos({ root, now, log })).updated, 1);
+  assert.equal((await readJson(path)).photos[0].exif.model, "Camera B");
+});
+
+test("camera offset sets UTC capture time but preserves filename and excludes private EXIF blocks", async (t) => {
+  const root = await fixture(t);
+  const IFD2 = { DateTimeOriginal: "2024:03:01 00:15:30", OffsetTimeOriginal: "+08:00" };
+  await image(32, 32).withExif({ IFD2 }).jpeg().toFile(join(root, ".photos-local/inbox/a.jpg"));
+  await preparePhotos({ root, now, log });
+  const catalog = await readJson(join(root, CATALOG_PATH));
+  const photo = catalog.photos[0];
+  assert.equal(photo.capturedAt, "2024-02-29T16:15:30.000Z");
+  assert.match(photo.large.src, /2024-03-01_00-15-30/);
+  await checkCatalog(root);
+  for (const tag of ["UserComment", "MakerNote"]) {
+    const file = join(root, "public", photo.large.src);
+    const info = await image(32, 32).withExif({ IFD2: { [tag]: "private" } }).webp().toFile(file);
+    photo.large.bytes = info.size;
+    await writeFile(join(root, CATALOG_PATH), JSON.stringify(catalog));
+    await assert.rejects(checkCatalog(root), /Unexpected EXIF field/);
+  }
+});
+
+test("legacy JPEG previews are allowed only without nested metadata", async () => {
+  // Little-endian TIFF with an empty IFD0 followed by IFD1 containing just
+  // ThumbnailOffset (44) and ThumbnailLength (filled per JPEG).
+  const preview = (jpeg) => {
+    const tiff = Buffer.from("49492a000800000000000e000000020001020400010000002c00000002020400010000000000000000000000", "hex");
+    tiff.writeUInt32LE(jpeg.length, 36);
+    return Buffer.concat([tiff, jpeg]);
+  };
+  await assertPublishedExif(preview(await image(8, 8).jpeg().toBuffer()));
+  const privateImage = await image(8, 8).withExif({ IFD2: { UserComment: "private" } }).jpeg().toBuffer();
+  await assert.rejects(assertPublishedExif(preview(privateImage)), /embedded EXIF thumbnail/);
+});
+
+test("invalid editor inputs and concurrent writes leave both manifests untouched", async (t) => {
+  const root = await fixture(t);
+  const source = "a.jpg";
+  await image(16, 16).jpeg().toFile(join(root, ".photos-local/inbox", source));
+  await preparePhotos({ root, now, log });
+  const before = await readFile(join(root, CATALOG_PATH), "utf8");
+  for (const lat of [null, "1", "", true, 90.00001]) {
+    await assert.rejects(setPhotoLocations(root, [{ source, location: { lat, lng: 0 } }]), /lat/);
+  }
+  await mkdir(join(root, ".photos-local/write.lock"));
+  await assert.rejects(deletePhotos(root, [source]), /update in progress/);
+  await assert.rejects(preparePhotos({ root, now, log }), /update in progress/);
+  assert.equal(await readFile(join(root, CATALOG_PATH), "utf8"), before);
+  assert.deepEqual(await readJson(join(root, META_PATH)), {});
+});
+
+test("a failed second manifest write rolls back deletion, metadata and published files", async (t) => {
+  const root = await fixture(t);
+  const source = "trip/a.jpg";
+  const original = join(root, ".photos-local/inbox", source);
+  await image(32, 32).jpeg().toFile(original);
+  await preparePhotos({ root, now, log });
+  await setPhotoLocations(root, [{ source, location: { lat: 1, lng: 2 } }]);
+  const before = await readFile(join(root, CATALOG_PATH), "utf8");
+  const metadata = await readFile(join(root, META_PATH), "utf8");
+  const obstacle = `${join(root, CATALOG_PATH)}.${process.pid}.tmp`;
+  await writeFile(obstacle, "occupied");
+  await assert.rejects(deletePhotos(root, [source]), { code: "EEXIST" });
+  assert.equal(await readFile(join(root, CATALOG_PATH), "utf8"), before);
+  assert.equal(await readFile(join(root, META_PATH), "utf8"), metadata);
+  assert.ok((await stat(original)).isFile());
+  assert.equal((await checkCatalog(root)).files, 2);
+  await rm(obstacle);
+  assert.deepEqual((await deletePhotos(root, [source, source])).removed, [source]);
+});
+
+test("deletion rejects source traversal, linked directories and unknown batch members", async (t) => {
+  const root = await fixture(t);
+  const original = join(root, ".photos-local/inbox/trip/a.jpg");
+  await image(32, 32).jpeg().toFile(original);
+  await preparePhotos({ root, now, log });
+  const catalog = await readJson(join(root, CATALOG_PATH));
+  const source = "trip/a.jpg";
+  await assert.rejects(deletePhotos(root, [source, "absent.jpg"]), /Unknown photo/);
+  await rename(join(root, ".photos-local/inbox/trip"), join(root, "elsewhere"));
+  await symlink(join(root, "elsewhere"), join(root, ".photos-local/inbox/trip"), "dir");
+  await assert.rejects(deletePhotos(root, [source]), /regular photo file/);
+  catalog.photos[0].source = "../../elsewhere/a.jpg";
+  await writeFile(join(root, CATALOG_PATH), JSON.stringify(catalog));
+  await assert.rejects(deletePhotos(root, [catalog.photos[0].source]), /photo source/);
+  assert.ok((await stat(join(root, "elsewhere/a.jpg"))).isFile());
 });

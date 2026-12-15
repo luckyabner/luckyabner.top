@@ -1,4 +1,27 @@
-# My blog
+# luckyabner.com
+
+个人主页与照片集。Astro 静态生成首页和照片页，Cloudflare Workers 提供数据接口和首页局部刷新。推送到 `main` 会触发检查和生产部署。
+
+## 开发与检查
+
+使用 `.nvmrc` 指定的 Node 22 最新补丁版本和 pnpm 9.12.2。测试直接加载 TypeScript，建议 Node 22.18 或更高的 22.x。
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev           # 本地开发
+pnpm test          # 离线回归，测试数据写到临时目录
+pnpm check         # ESLint、TypeScript、测试、照片校验、构建、构建产物测试
+pnpm bench:photos  # 比较地图聚类与重复导入
+pnpm bench:home    # 同一组离线数据下比较首页 HTML 和 gzip 体积
+```
+
+两项基准都需要 Git 历史中的 `dfb01f1`。测量方法、接口兼容性、故障处理和验证范围见[工程复盘](docs/engineering-review.md)。
+
+本地凭据放在不提交的 `.env`。生产环境通过 Worker 绑定提供 `STEAM_API_KEY`、Apple Music 凭据和 `AI_USAGE_SYNC_TOKEN`，AI 用量存储使用 `CYBERHOME_KV`。未配置的面板会显示待连接状态。构建默认尝试读取公开的 GitHub 和豆瓣数据，单个来源不可用时保留其他内容。
+
+`pnpm sync:ai-usage --dry-run` 可查看将要同步的聚合数据。首次使用新版同步脚本时可能重新上传一次。开发页 `/music/auth` 用于本地音乐授权。
+
+独立脚本 `node scripts/convert2webp.js` 处理 `src/images`，默认保留原文件并拒绝覆盖已有 WebP。需要在成功转换后删除对应源文件时可以显式传入 `--delete-original`。照片集仍使用下文的导入命令。
 
 ## Photos
 
@@ -86,7 +109,7 @@
 - 保存时不会整页刷新：编辑器在写入这两个文件的瞬间把它们临时移出开发服务器的文件监听（否则每次保存都会触发全页重载、丢掉列表滚动位置），写入完成后立刻恢复监听。所以 `pnpm photos:prepare` 或手动修改这两个文件时，打开的页面依然会自动刷新。
 - 坐标会公开发布。住处等私人地点建议只标到城市级别，或不标记。
 
-底图使用 CARTO Positron（浅色主题）和 Dark Matter（深色主题），自 2026 年 9 月起需要 API Key：在 <https://carto.com/basemaps/apikey> 免费申请（非商业用途每月 500 万次请求），然后在本地 `.env` 和 Vercel 项目环境变量中设置：
+底图使用 CARTO Positron（浅色主题）和 Dark Matter（深色主题）。从 [CARTO](https://carto.com/basemaps/apikey) 获取公开地图密钥。本地构建从 `.env` 读取，GitHub Actions 构建从同名仓库变量读取。
 
 ```sh
 PUBLIC_CARTO_BASEMAPS_KEY=你的 key
@@ -104,9 +127,11 @@ PUBLIC_CARTO_BASEMAPS_KEY=你的 key
 - **文件命名：** 例如 `2025-06-01_16-43-15_0007-1234abcd-thumb.webp` 和同前缀的 `-large.webp`。前缀保留 EXIF 拍摄时刻的相机本地时间，优先读取 DateTimeOriginal，其次 CreateDate；都没有时使用首次导入时间。编号区分同一秒拍摄的照片，8 位内容校验码用于更新缓存。手动覆盖展示日期不会重命名已生成的文件。
 - **时间：** EXIF 没有时区时按运行脚本的电脑本地时区解释；对日期有严格要求时在元数据中明确指定。
 - **安全发布：** 单张图片全部转换成功才更新清单，失败时保留之前的发布版本并返回失败状态。清单更新成功后，已被替代的旧生成文件移到 `.photos-local/previous-exports/` 下的独立备份目录，不再占用公开发布目录；不会处理不属于原清单的其他文件，也不会改动原片。原片已归档的旧四份输出可直接选取现有 960px 缩略图和大图进行迁移，无需重新导入原片。
-- **缓存：** 生成文件名包含内容及处理参数的哈希，Vercel 为 `/photos/*.webp` 配置一年缓存；更新图片会使用新 URL。
+- **缓存：** 生成文件名包含内容及处理参数的哈希，Cloudflare 为 `/photos/*.webp` 配置一年缓存。更新图片会使用新 URL，照片页 HTML 会重新校验。
 
-普通构建不运行导入脚本，只检查已经提交的照片清单与图片，远程部署无需本地原片。
+普通构建不运行导入脚本，只检查照片清单与图片，远程部署无需本地原片。若 `public/photos/` 混入清单之外的文件，构建会停止并报告文件名，文件会原样保留。
+
+导入和定位编辑器通过 `.photos-local/write.lock` 目录互斥写入。进程异常退出后，先确认没有导入、保存或删除操作仍在运行，再移除遗留的空锁目录。要强制重新计算所有原片的内容哈希，可移走 `.photos-local/cache/sources.json` 后重新导入。
 
 照片页的 Full frame 使用无框取景框按钮：开启时文字加深、图标变为横幅构图。点击照片按需加载 PhotoSwipe；加载失败会直接打开大图文件。灯箱参数随切图更新，缺失的项目自动略过。按 Esc 关闭后恢复原位置和焦点。
 

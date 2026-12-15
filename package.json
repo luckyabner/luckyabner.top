@@ -14,7 +14,12 @@
     "lint:fix": "eslint . --fix",
     "photos:prepare": "node scripts/prepare-photos.mjs",
     "photos:check": "node scripts/check-photos.mjs",
-    "test:photos": "node --test scripts/tests/photos.test.mjs",
+    "bench:home": "node scripts/tests/bench/home.mjs",
+    "bench:photos": "node scripts/tests/bench/clusters.mjs && node scripts/tests/bench/import.mjs",
+    "test": "node --test scripts/tests/*.test.mjs",
+    "test:photos": "node --test scripts/tests/photo*.test.mjs",
+    "test:built": "node --test scripts/tests/*.built.mjs",
+    "check": "pnpm lint && tsc --noEmit && pnpm test && pnpm build && pnpm test:built",
     "sync:ai-usage": "node scripts/sync-ai-usage.mjs",
     "sync:ai-usage:install": "node scripts/install-ai-usage-launchd.mjs"
   },
@@ -41,6 +46,8 @@
     "eslint": "^9.39.0",
     "eslint-plugin-astro": "^1.4.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
+    "jsdom": "26.1.0",
+    "typescript": "5.8.3",
     "typescript-eslint": "^8.46.2",
     "wrangler": "^4.173.1"
   }
