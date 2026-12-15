@@ -76,6 +76,16 @@ async function upsertEnvVar(root, key, value) {
 	await writeFile(envPath, next.join("\n"), "utf8");
 }
 
+function normalizePem(raw) {
+	const body = raw
+		.replace(/\\n/g, "\n")
+		.replace(/-----BEGIN PRIVATE KEY-----/g, "")
+		.replace(/-----END PRIVATE KEY-----/g, "")
+		.replace(/\s+/g, "");
+	const chunks = body.match(/.{1,64}/g) ?? [];
+	return `-----BEGIN PRIVATE KEY-----\n${chunks.join("\n")}\n-----END PRIVATE KEY-----`;
+}
+
 function signDevTokenNode(teamId, keyId, privateKeyPem) {
 	const now = Math.floor(Date.now() / 1000);
 	const header = base64Url(JSON.stringify({ alg: "ES256", kid: keyId }));
@@ -83,7 +93,7 @@ function signDevTokenNode(teamId, keyId, privateKeyPem) {
 		JSON.stringify({ iss: teamId, iat: now, exp: now + 3600 }),
 	);
 	const signingInput = `${header}.${payload}`;
-	const key = privateKeyPem.replace(/\\n/g, "\n");
+	const key = normalizePem(privateKeyPem);
 	const signer = createSign("SHA256");
 	signer.update(signingInput);
 	signer.end();
