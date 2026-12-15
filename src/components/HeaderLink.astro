@@ -6,10 +6,11 @@ type Props = HTMLAttributes<"a">;
 const { href, class: className, ...props } = Astro.props;
 
 const { pathname } = Astro.url;
-const normalizedPath = pathname.replace(/^\/(zh|en)(?=\/|$)/, "") || "/";
+const normalizedPath = pathname.replace(/^\/(zh|en)(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+const normalizedHref = String(href ?? "").replace(/\/+$/, "") || "/";
 const subpath = normalizedPath.match(/[^/]+/g);
 const isActive =
-  href === normalizedPath || href === "/" + subpath?.[0];
+  normalizedHref === normalizedPath || normalizedHref === "/" + subpath?.[0];
 ---
 
 <a

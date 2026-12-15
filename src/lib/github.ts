@@ -159,9 +159,23 @@ export function parseGitHubContributionsHtml(
 	};
 }
 
+// Server-side in-memory TTL cache to avoid refetching on every dev/SSR navigation.
+const CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedCalendar: { username: string; data: GitHubCalendarData; expiresAt: number } | null = null;
+
 export async function fetchGitHubCalendar(
 	username: string,
+	options?: { bypassCache?: boolean },
 ): Promise<GitHubCalendarData | null> {
+	if (
+		!options?.bypassCache &&
+		cachedCalendar &&
+		cachedCalendar.username === username &&
+		Date.now() < cachedCalendar.expiresAt
+	) {
+		return cachedCalendar.data;
+	}
+
 	try {
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), 8000);
@@ -180,8 +194,16 @@ export async function fetchGitHubCalendar(
 		if (!response.ok) return null;
 		const html = await response.text();
 		const parsed = parseGitHubContributionsHtml(html, username);
-		return parsed.weeks.length > 0 ? parsed : null;
-	} catch {
+		if (parsed.weeks.length > 0) {
+			cachedCalendar = {
+				username,
+				data: parsed,
+				expiresAt: Date.now() + CACHE_TTL_MS,
+			};
+			return parsed;
+		}
 		return null;
+	} catch {
+		return cachedCalendar?.username === username ? cachedCalendar.data : null;
 	}
 }

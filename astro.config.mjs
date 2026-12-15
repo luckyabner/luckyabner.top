@@ -7,6 +7,9 @@ import photoLocator from './src/integrations/photo-locator.mjs';
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://luckyabner.com',
+	prefetch: {
+		defaultStrategy: 'hover',
+	},
 	integrations: [sitemap(), photoLocator()],
 
 	vite: {

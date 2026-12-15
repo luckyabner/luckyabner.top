@@ -90,7 +90,7 @@ const locatedCount = photos.filter((photo) => photo.location).length;
                   width={photo.thumbnails[0].width}
                   height={photo.thumbnails[0].height}
                   alt={photo.alt}
-                  loading={index === 0 ? "eager" : "lazy"}
+                  loading={index < 4 ? "eager" : "lazy"}
                   fetchpriority={index === 0 ? "high" : "auto"}
                   decoding="async"
                 />
@@ -338,6 +338,8 @@ const locatedCount = photos.filter((photo) => photo.location).length;
 
   .photo-grid li {
     min-width: 0;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 280px;
   }
 
   .photo-link {

@@ -32,16 +32,44 @@ const heroPhotos = allPhotos.slice(0, 5);
 	<h1 class="sr-only">{SITE_TITLE}</h1>
 
 	<div class="gallery-home">
-		<!-- 1. Hero Photography Showcase (Asymmetric Museum Mosaic) -->
+		<!-- 1. Top: GitHub Commit Ribbon -->
+		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+
+		<!-- 2. Middle: Culture (Douban) + Listening & Zero-AI Seal -->
+		<div class="living-grid">
+			<div class="living-primary">
+				<DoubanWidget data={doubanData} />
+			</div>
+
+			<div class="living-aside">
+				<MusicWidget feed={cyberHomeFeeds.music} />
+
+				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
+					<figure class="seal-mount">
+						<img
+							src="/zero-generative-ai.png"
+							width="640"
+							height="463"
+							alt="Zero Generative AI Intervention"
+							title="Zero Generative AI Intervention"
+							loading="lazy"
+							decoding="async"
+						/>
+					</figure>
+					<p class="seal-title">Human-crafted</p>
+				</section>
+			</div>
+		</div>
+
+		<!-- 3. Bottom: Photographs Gallery Mosaic -->
 		{
 			heroPhotos.length > 0 && (
 				<section class="gallery-hero" aria-labelledby="hero-photos-title">
 					<div class="section-bar">
 						<div class="panel-heading-group">
 							<h2 id="hero-photos-title" class="editorial-heading">Photographs</h2>
-							<span class="heading-sub">光影与足迹</span>
 						</div>
-						<a href="/photos/" class="gallery-pill-link">
+						<a href="/photos/" data-astro-prefetch="hover" class="gallery-pill-link">
 							All {allPhotos.length} &amp; map
 							<ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
 						</a>
@@ -52,6 +80,7 @@ const heroPhotos = allPhotos.slice(0, 5);
 							<li class:list={["mosaic-cell", { "is-hero": index === 0 }]}>
 								<a
 									href="/photos/"
+									data-astro-prefetch="hover"
 									class="mosaic-link"
 									style={{ "--photo-color": photo.placeholder }}
 									aria-label={photo.location?.name || photo.title || photo.alt}
@@ -61,7 +90,7 @@ const heroPhotos = allPhotos.slice(0, 5);
 										width={photo.thumbnails[0].width}
 										height={photo.thumbnails[0].height}
 										alt={photo.alt}
-										loading={index < 3 ? "eager" : "lazy"}
+										loading="lazy"
 										decoding="async"
 									/>
 									<span class="mosaic-caption">
@@ -79,37 +108,5 @@ const heroPhotos = allPhotos.slice(0, 5);
 				</section>
 			)
 		}
-
-		<!-- 2. Living Stream: Douban Cinema Shelf (8 cols) + Listening & Zero-AI Plate (4 cols) -->
-		<div class="living-grid">
-			<div class="living-primary">
-				<DoubanWidget data={doubanData} />
-			</div>
-
-			<div class="living-aside">
-				<MusicWidget feed={cyberHomeFeeds.music} />
-
-				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
-					<figure class="seal-mount">
-						<img
-							src="/zero-generative-ai.png"
-							width="640"
-							height="463"
-							alt="Zero Generative AI Intervention"
-							title="Zero Generative AI Intervention — 本站内容均为本人独立思考与记录，无生成式 AI 参与"
-							loading="lazy"
-							decoding="async"
-						/>
-					</figure>
-					<div class="seal-copy">
-						<p class="seal-title">Human-crafted</p>
-						<p class="seal-desc">此间影像与记录，无生成式 AI 参与。</p>
-					</div>
-				</section>
-			</div>
-		</div>
-
-		<!-- 3. Full-Width Harmonious GitHub Emerald Commit Ribbon -->
-		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
 	</div>
 </Layout>

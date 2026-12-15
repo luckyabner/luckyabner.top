@@ -119,7 +119,7 @@ html {
 	background-image:
 		radial-gradient(ellipse 75% 42% at 15% -5%, rgba(244, 214, 175, 0.32), transparent 65%),
 		radial-gradient(ellipse 65% 40% at 88% -8%, rgba(202, 222, 246, 0.28), transparent 60%);
-	background-attachment: fixed;
+	background-repeat: no-repeat;
 	color: var(--text);
 	font-family: var(--font-sans);
 	font-kerning: normal;
@@ -231,8 +231,8 @@ button:focus-visible {
 	border: 1px solid var(--glass-border);
 	border-radius: 999px;
 	background: var(--glass);
-	backdrop-filter: blur(20px);
-	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
 	box-shadow: var(--glass-shadow);
 	font-size: 0.8125rem;
 	font-weight: 500;
@@ -271,8 +271,8 @@ button:focus-visible {
 	border: 1px solid var(--glass-border);
 	border-radius: 999px;
 	background: var(--glass);
-	backdrop-filter: blur(20px);
-	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
 	color: var(--text-secondary);
 	cursor: pointer;
 	box-shadow: var(--glass-shadow);
@@ -304,8 +304,8 @@ button:focus-visible {
 	border: 1px solid var(--glass-border);
 	border-radius: 1.25rem;
 	background: var(--glass);
-	backdrop-filter: blur(22px);
-	-webkit-backdrop-filter: blur(22px);
+	backdrop-filter: blur(14px);
+	-webkit-backdrop-filter: blur(14px);
 	padding: 1.15rem 1.3rem;
 	box-shadow: var(--glass-shadow);
 }
@@ -781,8 +781,9 @@ button:focus-visible {
 	display: flex;
 	flex: 1;
 	align-items: center;
-	gap: 1rem;
-	padding: 1rem 1.15rem;
+	justify-content: center;
+	gap: 1.1rem;
+	padding: 1rem 1.25rem;
 }
 
 .seal-mount {

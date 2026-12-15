@@ -171,9 +171,22 @@ async function fetchXmlText(url: string, timeoutMs = 12000): Promise<string | nu
 	}
 }
 
+const CACHE_TTL_MS = 10 * 60 * 1000;
+let cachedDouban: { userId: string; data: DoubanFeedData; expiresAt: number } | null = null;
+
 export async function fetchDoubanFeed(
 	userId = DOUBAN_USER_ID,
+	options?: { bypassCache?: boolean },
 ): Promise<DoubanFeedData | null> {
+	if (
+		!options?.bypassCache &&
+		cachedDouban &&
+		cachedDouban.userId === userId &&
+		Date.now() < cachedDouban.expiresAt
+	) {
+		return cachedDouban.data;
+	}
+
 	// Official Douban interests RSS works reliably without anti-bot challenges;
 	// fallback tries the RSSHub status endpoint if official feed is unavailable.
 	const officialUrl = `https://www.douban.com/feed/people/${encodeURIComponent(userId)}/interests`;
@@ -181,7 +194,14 @@ export async function fetchDoubanFeed(
 		const officialXml = await fetchXmlText(officialUrl, 12000);
 		if (officialXml) {
 			const parsed = parseDoubanRssXml(officialXml, userId, "douban-rss");
-			if (parsed.items.length > 0) return parsed;
+			if (parsed.items.length > 0) {
+				cachedDouban = {
+					userId,
+					data: parsed,
+					expiresAt: Date.now() + CACHE_TTL_MS,
+				};
+				return parsed;
+			}
 		}
 	}
 
@@ -189,8 +209,15 @@ export async function fetchDoubanFeed(
 	const rsshubXml = await fetchXmlText(rsshubUrl, 6000);
 	if (rsshubXml) {
 		const parsed = parseDoubanRssXml(rsshubXml, userId, "rsshub");
-		if (parsed.items.length > 0) return parsed;
+		if (parsed.items.length > 0) {
+			cachedDouban = {
+				userId,
+				data: parsed,
+				expiresAt: Date.now() + CACHE_TTL_MS,
+			};
+			return parsed;
+		}
 	}
 
-	return null;
+	return cachedDouban?.userId === userId ? cachedDouban.data : null;
 }

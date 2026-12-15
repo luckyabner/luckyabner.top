@@ -1,10 +1,23 @@
-import PhotoSwipeLightbox from "photoswipe/lightbox";
-import "photoswipe/style.css";
+import type PhotoSwipeLightboxType from "photoswipe/lightbox";
 
 const PREFERENCE_KEY = "photos-full-frame";
 let dispose: (() => void) | undefined;
+let lightboxBundle: Promise<typeof import("photoswipe/lightbox")> | undefined;
 let coreModule: Promise<typeof import("photoswipe")> | undefined;
 let mapModule: Promise<typeof import("./photo-map")> | undefined;
+
+function loadLightboxBundle() {
+  lightboxBundle ??= Promise.all([
+    import("photoswipe/lightbox"),
+    import("photoswipe/style.css"),
+  ])
+    .then(([mod]) => mod)
+    .catch((error) => {
+      lightboxBundle = undefined;
+      throw error;
+    });
+  return lightboxBundle;
+}
 
 function loadPhotoSwipe() {
   coreModule ??= import("photoswipe").catch((error) => {
@@ -113,81 +126,100 @@ function initializePhotos() {
     if (image.complete && image.naturalWidth === 0) markFailedImage(image);
   });
 
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const lightbox = new PhotoSwipeLightbox({
-    gallery: "#photo-grid",
-    children: "a",
-    pswpModule: loadPhotoSwipe,
-    preload: [1, 1],
-    bgOpacity: 1,
-    showHideAnimationType: reduceMotion ? "none" : "zoom",
-    showAnimationDuration: 220,
-    hideAnimationDuration: 180,
-    wheelToZoom: false,
-    returnFocus: true,
-    paddingFn: (viewport) => ({ top: 56, bottom: viewport.x < 640 ? 128 : 104, left: 16, right: 16 }),
-    errorMsg: "This photo could not load. Close and reopen it to try again.",
-  });
+  let lightbox: PhotoSwipeLightboxType | undefined;
 
-  // object-fit: contain leaves space inside the square <img> box. Animate from
-  // the visible photograph, rather than from that larger box.
-  lightbox.addFilter("thumbBounds", (bounds, item) => {
-    // Grid thumbnails are hidden in map view; fade in instead of zooming.
-    if (mapView) return undefined as unknown as typeof bounds & object;
-    const fallback = bounds ?? { x: 0, y: 0, w: 0 };
-    if (!fullFrame || !item.width || !item.height) return fallback;
-    const thumbnail = item.element?.querySelector("img");
-    if (!thumbnail || thumbnail.hidden) return fallback;
-    const rect = thumbnail.getBoundingClientRect();
-    const scale = Math.min(rect.width / item.width, rect.height / item.height);
-    return {
-      x: rect.left + (rect.width - item.width * scale) / 2,
-      y: rect.top + (rect.height - item.height * scale) / 2,
-      w: item.width * scale,
-    };
-  });
-
-  lightbox.on("afterInit", () => {
-    const trigger = mapView && document.activeElement instanceof HTMLElement ? document.activeElement : lightbox.pswp?.currSlide?.data.element;
-    lightbox.pswp?.on("destroy", () => {
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  async function ensureLightbox(): Promise<PhotoSwipeLightboxType> {
+    if (lightbox) return lightbox;
+    const { default: PhotoSwipeLightbox } = await loadLightboxBundle();
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const instance = new PhotoSwipeLightbox({
+      gallery: "#photo-grid",
+      children: "a",
+      pswpModule: loadPhotoSwipe,
+      preload: [1, 1],
+      bgOpacity: 1,
+      showHideAnimationType: reduceMotion ? "none" : "zoom",
+      showAnimationDuration: 220,
+      hideAnimationDuration: 180,
+      wheelToZoom: false,
+      returnFocus: true,
+      paddingFn: (viewport) => ({ top: 56, bottom: viewport.x < 640 ? 128 : 104, left: 16, right: 16 }),
+      errorMsg: "This photo could not load. Close and reopen it to try again.",
     });
-  });
 
-  lightbox.on("uiRegister", () => {
-    lightbox.pswp?.ui?.registerElement({
-      name: "photo-caption",
-      order: 9,
-      isButton: false,
-      appendTo: "root",
-      onInit: (element, pswp) => {
-        const title = document.createElement("p");
-        title.className = "pswp__photo-title";
-        const place = document.createElement("p");
-        place.className = "pswp__photo-location";
-        const settings = document.createElement("p");
-        settings.className = "pswp__photo-settings";
-        const equipment = document.createElement("p");
-        equipment.className = "pswp__photo-equipment";
-        element.append(title, place, settings, equipment);
-        element.setAttribute("aria-live", "polite");
-        const update = () => {
-          const data = pswp.currSlide?.data.element?.dataset;
-          title.textContent = data?.photoTitle || "";
-          place.textContent = data?.photoLocation || "";
-          settings.textContent = data?.photoSettings || "";
-          equipment.textContent = data?.photoEquipment || "";
-          for (const line of [title, place, settings, equipment]) line.hidden = !line.textContent;
-          equipment.title = equipment.textContent;
-          element.hidden = [title, place, settings, equipment].every((line) => !line.textContent);
-        };
-        pswp.on("change", update);
-        update();
-      },
+    instance.addFilter("thumbBounds", (bounds, item) => {
+      if (mapView) return undefined as unknown as typeof bounds & object;
+      const fallback = bounds ?? { x: 0, y: 0, w: 0 };
+      if (!fullFrame || !item.width || !item.height) return fallback;
+      const thumbnail = item.element?.querySelector("img");
+      if (!thumbnail || thumbnail.hidden) return fallback;
+      const rect = thumbnail.getBoundingClientRect();
+      const scale = Math.min(rect.width / item.width, rect.height / item.height);
+      return {
+        x: rect.left + (rect.width - item.width * scale) / 2,
+        y: rect.top + (rect.height - item.height * scale) / 2,
+        w: item.width * scale,
+      };
     });
-  });
-  // Await the lazy module ourselves so a failed download can follow the image
-  // link instead of PhotoSwipe swallowing the click with an unhandled promise.
+
+    instance.on("afterInit", () => {
+      const trigger = mapView && document.activeElement instanceof HTMLElement ? document.activeElement : instance.pswp?.currSlide?.data.element;
+      instance.pswp?.on("destroy", () => {
+        if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      });
+    });
+
+    instance.on("uiRegister", () => {
+      instance.pswp?.ui?.registerElement({
+        name: "photo-caption",
+        order: 9,
+        isButton: false,
+        appendTo: "root",
+        onInit: (element, pswp) => {
+          const title = document.createElement("p");
+          title.className = "pswp__photo-title";
+          const place = document.createElement("p");
+          place.className = "pswp__photo-location";
+          const settings = document.createElement("p");
+          settings.className = "pswp__photo-settings";
+          const equipment = document.createElement("p");
+          equipment.className = "pswp__photo-equipment";
+          element.append(title, place, settings, equipment);
+          element.setAttribute("aria-live", "polite");
+          const update = () => {
+            const data = pswp.currSlide?.data.element?.dataset;
+            title.textContent = data?.photoTitle || "";
+            place.textContent = data?.photoLocation || "";
+            settings.textContent = data?.photoSettings || "";
+            equipment.textContent = data?.photoEquipment || "";
+            for (const line of [title, place, settings, equipment]) line.hidden = !line.textContent;
+            equipment.title = equipment.textContent;
+            element.hidden = [title, place, settings, equipment].every((line) => !line.textContent);
+          };
+          pswp.on("change", update);
+          update();
+        },
+      });
+    });
+
+    lightbox = instance;
+    return instance;
+  }
+
+  // Warm up PhotoSwipe gently only after the page has settled so route transitions never stall.
+  const idleWarmup = () => {
+    if (!controller.signal.aborted) {
+      void loadLightboxBundle().catch(() => {});
+    }
+  };
+  if (typeof requestIdleCallback === "function") {
+    const id = requestIdleCallback(idleWarmup, { timeout: 2500 });
+    controller.signal.addEventListener("abort", () => cancelIdleCallback(id), { once: true });
+  } else {
+    const timer = window.setTimeout(idleWarmup, 1200);
+    controller.signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
+  }
+
   let openingRequest = 0;
   gallery.addEventListener("click", async (event) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -196,11 +228,11 @@ function initializePhotos() {
     event.preventDefault();
     const request = ++openingRequest;
     try {
-      await loadPhotoSwipe();
+      const [instance] = await Promise.all([ensureLightbox(), loadPhotoSwipe()]);
       if (controller.signal.aborted || request !== openingRequest) return;
       const index = [...grid.querySelectorAll(".photo-link")].indexOf(link);
       const point = event.detail ? { x: event.clientX, y: event.clientY } : undefined;
-      if (!lightbox.loadAndOpen(index, { gallery: grid }, point)) window.location.assign(link.href);
+      if (!instance.loadAndOpen(index, { gallery: grid }, point)) window.location.assign(link.href);
     } catch {
       if (!controller.signal.aborted && request === openingRequest) window.location.assign(link.href);
     }
@@ -209,9 +241,9 @@ function initializePhotos() {
   async function openGroup(links: HTMLAnchorElement[]) {
     if (!grid || !links.length) return;
     try {
-      await loadPhotoSwipe();
+      const [instance] = await Promise.all([ensureLightbox(), loadPhotoSwipe()]);
       if (controller.signal.aborted) return;
-      if (!lightbox.loadAndOpen(0, { gallery: grid, items: links })) window.location.assign(links[0].href);
+      if (!instance.loadAndOpen(0, { gallery: grid, items: links })) window.location.assign(links[0].href);
     } catch {
       if (!controller.signal.aborted) window.location.assign(links[0].href);
     }
@@ -219,7 +251,8 @@ function initializePhotos() {
 
   dispose = () => {
     controller.abort();
-    lightbox.destroy();
+    lightbox?.destroy();
+    lightbox = undefined;
     photoMap?.dispose();
   };
 }

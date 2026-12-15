@@ -5,14 +5,14 @@ import ThemeIcon from "./ThemeIcon.astro";
 ---
 
 <header class="site-header" lang="en">
-  <HeaderLink href="/" title={SITE_TITLE} class="brand-link" aria-label={`${SITE_TITLE} — Home`}>
+  <HeaderLink href="/" data-astro-prefetch="hover" title={SITE_TITLE} class="brand-link" aria-label={`${SITE_TITLE} — Home`}>
     <span class="brand-mark" aria-hidden="true"></span>
   </HeaderLink>
 
   <div class="site-header-actions">
     <nav class="site-nav" aria-label="Primary navigation">
-      <HeaderLink href="/" title="Home">Home</HeaderLink>
-      <HeaderLink href="/photos" title="Photos">Photos</HeaderLink>
+      <HeaderLink href="/" data-astro-prefetch="hover" title="Home">Home</HeaderLink>
+      <HeaderLink href="/photos/" data-astro-prefetch="hover" title="Photos">Photos</HeaderLink>
     </nav>
     <ThemeIcon />
   </div>
