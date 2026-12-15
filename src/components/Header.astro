@@ -7,14 +7,18 @@ import ThemeIcon from "./ThemeIcon.astro";
 <header class="site-header" lang="en">
   <HeaderLink href="/" title={SITE_TITLE} class="brand-link" aria-label={`${SITE_TITLE} — Home`}>
     <span class="brand-mark" aria-hidden="true"></span>
-    <span class="brand-name">{SITE_TITLE}</span>
   </HeaderLink>
+
   <div class="site-header-actions">
     <nav class="site-nav" aria-label="Primary navigation">
-      <HeaderLink href="/" title="Home">Home</HeaderLink>
-      <HeaderLink href="/blog" title="Blog">Blog</HeaderLink>
-      <HeaderLink href="/photos" title="Photos">Photos</HeaderLink>
-      <HeaderLink href="/projects" title="Projects">Projects</HeaderLink>
+      <HeaderLink href="/" title="Home">
+        <span class="nav-idx" aria-hidden="true">00</span>
+        <span>HOME</span>
+      </HeaderLink>
+      <HeaderLink href="/photos" title="Photos">
+        <span class="nav-idx" aria-hidden="true">01</span>
+        <span>PHOTOS</span>
+      </HeaderLink>
     </nav>
     <ThemeIcon />
   </div>

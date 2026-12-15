@@ -1,256 +1,195 @@
 ---
-import { ArrowUpRight, MapPin } from "@lucide/astro";
-import { getCollection } from "astro:content";
+import { ArrowUpRight } from "@lucide/astro";
 import DoubanWidget from "../components/cyberhome/DoubanWidget.astro";
+import GitHubCalendar from "../components/cyberhome/GitHubCalendar.astro";
 import MusicWidget from "../components/cyberhome/MusicWidget.astro";
-import FormattedDate from "../components/FormattedDate.astro";
-import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+import {
+	DOUBAN_USER_ID,
+	GITHUB_USERNAME,
+	SITE_DESCRIPTION,
+	SITE_TITLE,
+} from "../consts";
 import catalog from "../data/photos.json";
 import Layout from "../layouts/Layout.astro";
-import { getPreferredBlogPost, getReadingTime, groupBlogPosts } from "../lib/blog";
 import { cyberHomeFeeds } from "../lib/cyberhome";
+import { fetchDoubanFeed } from "../lib/douban";
+import { fetchGitHubCalendar } from "../lib/github";
+import { formatPhotoSettings } from "../lib/photo-exif.mjs";
 import type { Photo } from "../lib/photos";
 
-const allPosts = groupBlogPosts(await getCollection("blog"))
-	.map((group) => {
-		const post = getPreferredBlogPost(group);
-		if (!post) return null;
-
-		return {
-			post,
-			slug: group.slug,
-			isEnglish: post === group.en,
-			readingTime: getReadingTime(post.body),
-			year: post.data.date.getUTCFullYear(),
-		};
-	})
-	.filter((item) => item !== null)
-	.sort((a, b) => b.post.data.date.valueOf() - a.post.data.date.valueOf());
-
-const latestPosts = allPosts.slice(0, 6);
+const [githubData, doubanData] = await Promise.all([
+	fetchGitHubCalendar(GITHUB_USERNAME),
+	fetchDoubanFeed(DOUBAN_USER_ID),
+]);
 
 const allPhotos = (catalog.photos as Photo[])
 	.filter((photo) => photo.published)
 	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
 
-const featuredPhotos = allPhotos.slice(0, 5);
+const contactSheetPhotos = allPhotos.slice(0, 6);
 
-// Real location footprints computed from geotagged photos
-const placeCounts = new Map<string, number>();
-for (const photo of allPhotos) {
-	const name = photo.location?.name?.trim();
-	if (name) {
-		placeCounts.set(name, (placeCounts.get(name) ?? 0) + 1);
-	}
+function formatShortCamera(model?: string) {
+	if (!model) return "";
+	return model.replace(/^NIKON\s+/i, "NIKON ").replace(/^DC-/i, "LUMIX ").trim();
 }
-const topPlaces = [...placeCounts.entries()]
-	.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-	.slice(0, 10);
-
-// Real primary cameras from EXIF
-const primaryCamera = allPhotos[0]?.exif?.model ?? "Digital";
-
-// Real yearly creation + capture rhythm
-const yearStatsMap = new Map<number, { posts: number; photos: number }>();
-for (const item of allPosts) {
-	const entry = yearStatsMap.get(item.year) ?? { posts: 0, photos: 0 };
-	entry.posts += 1;
-	yearStatsMap.set(item.year, entry);
-}
-for (const photo of allPhotos) {
-	const year = Number(photo.takenAt.slice(0, 4));
-	if (Number.isFinite(year)) {
-		const entry = yearStatsMap.get(year) ?? { posts: 0, photos: 0 };
-		entry.photos += 1;
-		yearStatsMap.set(year, entry);
-	}
-}
-const yearlyRhythm = [...yearStatsMap.entries()]
-	.sort((a, b) => b[0] - a[0])
-	.map(([year, counts]) => ({
-		year,
-		...counts,
-		total: counts.posts + counts.photos,
-	}));
-const maxYearTotal = Math.max(1, ...yearlyRhythm.map((item) => item.total));
 ---
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
 	<h1 class="sr-only">{SITE_TITLE}</h1>
 
-	<div class="bento-grid">
-		<!-- Writing module (7 cols) -->
-		<section class="bento-card bento-writing" aria-labelledby="home-writing-title">
-			<div class="bento-head">
-				<div class="bento-label-group">
-					<h2 id="home-writing-title" class="bento-label">Writing</h2>
-					<span class="bento-count">{allPosts.length}</span>
-				</div>
-				<a href="/blog/" class="bento-head-link">
-					All posts <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
-				</a>
+	<div class="cyber-sheet">
+		<!-- Registration crosshairs -->
+		<span class="sheet-mark mark-tl" aria-hidden="true">+</span>
+		<span class="sheet-mark mark-tr" aria-hidden="true">+</span>
+		<span class="sheet-mark mark-bl" aria-hidden="true">+</span>
+		<span class="sheet-mark mark-br" aria-hidden="true">+</span>
+
+		<!-- Top Telemetry Rail -->
+		<div class="telemetry-rail" lang="en">
+			<div class="telemetry-left">
+				<span class="signal-dot is-live" aria-hidden="true"></span>
+				<span class="telemetry-tag">ONLINE</span>
+				<span class="telemetry-div" aria-hidden="true">/</span>
+				<span class="telemetry-clock" data-bj-clock>UTC+8</span>
 			</div>
-
-			<ol class="bento-post-list">
-				{
-					latestPosts.map((post, index) => (
-						<li>
-							<a
-								href={`/blog/${post.slug}/`}
-								class="bento-post-row"
-								aria-labelledby={`home-post-title-${index}${post.isEnglish ? ` home-post-lang-${index}` : ""}`}
-							>
-								<span class="bento-post-title-wrap">
-									<h3
-										id={`home-post-title-${index}`}
-										lang={post.isEnglish ? "en" : "zh-CN"}
-									>
-										{post.post.data.title}
-									</h3>
-									{post.isEnglish && (
-										<span
-											id={`home-post-lang-${index}`}
-											class="language-mark"
-											lang="en"
-											aria-label="English"
-										>
-											EN
-										</span>
-									)}
-								</span>
-								<span class="bento-post-meta">
-									<FormattedDate date={post.post.data.date} locale="en-US" />
-									<span class="bento-post-read">· {post.readingTime}m</span>
-								</span>
-							</a>
-						</li>
-					))
-				}
-			</ol>
-		</section>
-
-		<!-- Right column: Live Stats + Modular Data Feeds (5 cols) -->
-		<div class="bento-side-stack">
-			<section class="bento-stats-grid" aria-label="Archive overview">
-				<a href="/blog/" class="bento-card stat-tile">
-					<span class="stat-value">{allPosts.length}</span>
-					<span class="stat-label">Essays</span>
-				</a>
-				<a href="/photos/" class="bento-card stat-tile">
-					<span class="stat-value">{allPhotos.length}</span>
-					<span class="stat-label">Photos</span>
-				</a>
-				<a href="/photos/" class="bento-card stat-tile">
-					<span class="stat-value">{placeCounts.size}</span>
-					<span class="stat-label">Places</span>
-				</a>
-			</section>
-
-			<MusicWidget feed={cyberHomeFeeds.music} />
-			<DoubanWidget feed={cyberHomeFeeds.douban} />
+			<div class="telemetry-right">
+				<span>HUMAN ARCHIVE</span>
+				<span class="telemetry-div" aria-hidden="true">/</span>
+				<span class="telemetry-accent">0% GEN-AI</span>
+			</div>
 		</div>
 
-		<!-- Photographs showcase (12 cols) -->
-		{
-			featuredPhotos.length > 0 && (
-				<section class="bento-card bento-photos" aria-labelledby="home-photos-title">
-					<div class="bento-head">
-						<div class="bento-label-group">
-							<h2 id="home-photos-title" class="bento-label">Photographs</h2>
-							<span class="bento-meta-pill">
-								{allPhotos.length} frames · {primaryCamera}
-							</span>
+		<!-- Zone 01: GitHub Commit Calendar Hardware Console -->
+		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+
+		<!-- Zone 02 + 03 + Seal: Editorial Split -->
+		<div class="sheet-split">
+			<div class="sheet-split-main">
+				<DoubanWidget data={doubanData} />
+			</div>
+
+			<div class="sheet-split-side">
+				<MusicWidget feed={cyberHomeFeeds.music} />
+
+				<section class="zone zone-seal" aria-label="Zero Generative AI Intervention">
+					<div class="zone-header">
+						<div class="zone-title-wrap">
+							<span class="zone-index">SEAL</span>
+							<span class="zone-slash" aria-hidden="true">//</span>
+							<h2 class="zone-title">NO GEN-AI</h2>
 						</div>
-						<a href="/photos/" class="bento-head-link">
-							Gallery &amp; map <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
+						<span class="seal-edition">VERIFIED HUMAN</span>
+					</div>
+
+					<div class="seal-stage">
+						<figure class="seal-figure">
+							<img
+								src="/zero-generative-ai.png"
+								width="640"
+								height="463"
+								alt="Zero Generative AI Intervention"
+								title="Zero Generative AI Intervention — 本站内容均为本人独立思考与记录，无生成式 AI 参与"
+								loading="lazy"
+								decoding="async"
+							/>
+						</figure>
+						<p class="seal-caption">
+							此间影像与记录均源自真实生活与独立思考，不掺杂任何生成式 AI 内容。
+						</p>
+					</div>
+				</section>
+			</div>
+		</div>
+
+		<!-- Zone 04: Photographs Contact Sheet -->
+		{
+			contactSheetPhotos.length > 0 && (
+				<section class="zone zone-gallery" aria-labelledby="contact-sheet-title">
+					<div class="zone-header">
+						<div class="zone-title-wrap">
+							<span class="zone-index">04</span>
+							<span class="zone-slash" aria-hidden="true">//</span>
+							<h2 id="contact-sheet-title" class="zone-title">PHOTOGRAPHS</h2>
+							<span class="zone-sub-tag">CONTACT SHEET</span>
+						</div>
+						<a href="/photos/" class="zone-cta-button">
+							ALL {allPhotos.length} FRAMES &amp; MAP
+							<ArrowUpRight size={13} stroke-width={1.8} aria-hidden="true" />
 						</a>
 					</div>
 
-					<ol class="bento-photo-mosaic" aria-label="Recent photographs">
-						{featuredPhotos.map((photo, index) => (
-							<li class:list={{ "is-feature": index === 0 }}>
-								<a
-									href="/photos/"
-									class="bento-photo-tile"
-									style={{ "--photo-color": photo.placeholder }}
-									aria-label={photo.location?.name || photo.title || photo.alt}
-								>
-									<img
-										src={photo.thumbnails[0].src}
-										width={photo.thumbnails[0].width}
-										height={photo.thumbnails[0].height}
-										alt={photo.alt}
-										loading={index === 0 ? "eager" : "lazy"}
-										decoding="async"
-									/>
-									<span class="bento-photo-overlay">
-										{photo.location?.name && (
-											<span class="bento-photo-loc">{photo.location.name}</span>
-										)}
-										<span class="bento-photo-date">{photo.takenAt.slice(0, 10)}</span>
-									</span>
-								</a>
-							</li>
-						))}
+					<ol class="contact-sheet-grid" aria-label="Selected photographs">
+						{contactSheetPhotos.map((photo, index) => {
+							const frameNo = String(index + 1).padStart(2, "0");
+							const camera = formatShortCamera(photo.exif?.model);
+							const settings = formatPhotoSettings(photo.exif);
+							const spec = [camera, settings].filter(Boolean).join(" · ");
+
+							return (
+								<li class:list={["contact-frame", { "is-lead": index === 0 }]}>
+									<a
+										href="/photos/"
+										class="contact-frame-link"
+										aria-label={photo.location?.name || photo.title || photo.alt}
+									>
+										<div
+											class="contact-frame-media"
+											style={{ "--photo-color": photo.placeholder }}
+										>
+											<img
+												src={photo.thumbnails[0].src}
+												width={photo.thumbnails[0].width}
+												height={photo.thumbnails[0].height}
+												alt={photo.alt}
+												loading={index === 0 ? "eager" : "lazy"}
+												decoding="async"
+											/>
+											<span class="contact-frame-badge" aria-hidden="true">
+												№ {frameNo}
+											</span>
+										</div>
+										<div class="contact-frame-meta">
+											<span class="contact-frame-loc">
+												{photo.location?.name ?? photo.takenAt.slice(0, 10)}
+											</span>
+											<span class="contact-frame-spec">
+												{spec || photo.takenAt.slice(0, 10)}
+											</span>
+										</div>
+									</a>
+								</li>
+							);
+						})}
 					</ol>
 				</section>
 			)
 		}
-
-		<!-- Bottom Data Row: Geotagged Footprints (7 cols) + Yearly Rhythm (5 cols) -->
-		{
-			topPlaces.length > 0 && (
-				<section class="bento-card bento-places" aria-labelledby="home-places-title">
-					<div class="bento-head">
-						<div class="bento-label-group">
-							<h2 id="home-places-title" class="bento-label">Footprints</h2>
-							<span class="bento-count">{placeCounts.size}</span>
-						</div>
-						<a href="/photos/" class="bento-head-link">
-							Open map <ArrowUpRight size={14} stroke-width={1.6} aria-hidden="true" />
-						</a>
-					</div>
-					<ul class="footprint-chips">
-						{topPlaces.map(([place, count]) => (
-							<li>
-								<a href="/photos/" class="footprint-chip">
-									<MapPin size={12} stroke-width={1.7} aria-hidden="true" />
-									<span>{place}</span>
-									<span class="footprint-count">{count}</span>
-								</a>
-							</li>
-						))}
-					</ul>
-				</section>
-			)
-		}
-
-		<section class="bento-card bento-rhythm" aria-labelledby="home-rhythm-title">
-			<div class="bento-head">
-				<div class="bento-label-group">
-					<h2 id="home-rhythm-title" class="bento-label">Archive Rhythm</h2>
-				</div>
-				<span class="bento-meta-pill">Posts &amp; Photos</span>
-			</div>
-			<ol class="rhythm-list">
-				{
-					yearlyRhythm.map((item) => (
-						<li class="rhythm-row">
-							<span class="rhythm-year">{item.year}</span>
-							<div class="rhythm-bar-track" aria-hidden="true">
-								<div
-									class="rhythm-bar-fill"
-									style={{ width: `${Math.max(8, Math.round((item.total / maxYearTotal) * 100))}%` }}
-								></div>
-							</div>
-							<span class="rhythm-counts">
-								{item.posts > 0 && <span>{item.posts}w</span>}
-								{item.photos > 0 && <span>{item.photos}p</span>}
-							</span>
-						</li>
-					))
-				}
-			</ol>
-		</section>
 	</div>
 </Layout>
+
+<script>
+	function initBeijingClock() {
+		const el = document.querySelector<HTMLElement>("[data-bj-clock]");
+		if (!el) return;
+
+		const render = () => {
+			const now = new Date();
+			const formatted = new Intl.DateTimeFormat("en-GB", {
+				timeZone: "Asia/Shanghai",
+				hour: "2-digit",
+				minute: "2-digit",
+				second: "2-digit",
+				hour12: false,
+			}).format(now);
+			el.textContent = `BEIJING ${formatted} UTC+8`;
+		};
+
+		render();
+		const win = window as Window & { __cyberClockTimer?: number };
+		if (win.__cyberClockTimer) window.clearInterval(win.__cyberClockTimer);
+		win.__cyberClockTimer = window.setInterval(render, 1000);
+	}
+
+	document.addEventListener("astro:page-load", initBeijingClock);
+	initBeijingClock();
+</script>

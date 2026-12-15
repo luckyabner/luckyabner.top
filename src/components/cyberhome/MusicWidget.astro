@@ -10,19 +10,23 @@ const { feed } = Astro.props;
 const track = feed.recentTrack;
 ---
 
-<section class="bento-card feed-card" aria-labelledby="feed-music-title">
-	<div class="bento-head">
-		<div class="bento-label-group">
+<section class="zone zone-audio" aria-labelledby="audio-deck-title">
+	<div class="zone-header">
+		<div class="zone-title-wrap">
+			<span class="zone-index">03</span>
+			<span class="zone-slash" aria-hidden="true">//</span>
+			<h2 id="audio-deck-title" class="zone-title">LISTENING</h2>
+		</div>
+		<span class="audio-status-chip">
 			<span
 				class:list={[
-					"status-dot",
-					track?.nowPlaying ? "is-live" : feed.connected ? "is-ready" : "is-standby",
+					"signal-dot",
+					track?.nowPlaying ? "is-live" : "is-standby",
 				]}
 				aria-hidden="true"
 			></span>
-			<h2 id="feed-music-title" class="bento-label">Listening</h2>
-		</div>
-		<span class="bento-meta-pill">{feed.providerLabel}</span>
+			{track?.nowPlaying ? "ON AIR" : "STANDBY"}
+		</span>
 	</div>
 
 	{
@@ -31,34 +35,46 @@ const track = feed.recentTrack;
 				href={track.url ?? "#"}
 				target={track.url ? "_blank" : undefined}
 				rel={track.url ? "noopener noreferrer" : undefined}
-				class="music-track"
+				class="audio-deck-body"
 			>
-				<div class="music-cover">
+				<div class="audio-disc-bay">
 					{track.coverUrl ? (
 						<img src={track.coverUrl} alt={track.album ?? track.title} loading="lazy" />
 					) : (
-						<Disc3 size={22} stroke-width={1.5} aria-hidden="true" />
+						<Disc3 size={28} stroke-width={1.4} aria-hidden="true" />
 					)}
 				</div>
-				<div class="music-copy">
-					<p class="music-title">{track.title}</p>
-					<p class="music-artist">
+				<div class="audio-readout">
+					<p class="audio-track-title">{track.title}</p>
+					<p class="audio-track-sub">
 						{track.artist}
 						{track.album && <span> · {track.album}</span>}
 					</p>
+					<span class="audio-channel">{feed.providerLabel}</span>
 				</div>
-				{track.url && <ArrowUpRight size={15} stroke-width={1.6} class="feed-arrow" aria-hidden="true" />}
+				{track.url && <ArrowUpRight size={14} stroke-width={1.7} class="audio-arrow" aria-hidden="true" />}
 			</a>
 		) : (
-			<div class="music-track is-empty">
-				<div class="music-cover is-empty" aria-hidden="true">
-					<Disc3 size={20} stroke-width={1.5} />
+			<div class="audio-deck-body is-standby">
+				<div class="audio-disc-bay" aria-hidden="true">
+					<div class="vinyl-ring">
+						<Disc3 size={24} stroke-width={1.4} />
+					</div>
 				</div>
-				<div class="music-copy">
-					<p class="music-title">最近听的音乐</p>
-					<p class="music-artist">待接入 Last.fm / Apple Music 播放流</p>
+				<div class="audio-readout">
+					<p class="audio-track-title">最近听的音乐</p>
+					<p class="audio-track-sub">待接入 Last.fm / Apple Music</p>
+					<div class="audio-vu-meter" aria-hidden="true">
+						<span></span>
+						<span></span>
+						<span></span>
+						<span></span>
+						<span></span>
+						<span></span>
+						<span></span>
+						<span></span>
+					</div>
 				</div>
-				<span class="standby-tag">Standby</span>
 			</div>
 		)
 	}

@@ -33,7 +33,7 @@ function syncThemeControls() {
 	);
 
 	if (themeColor) {
-		themeColor.content = isDark ? "#0b0b0a" : "#f6f6f4";
+		themeColor.content = isDark ? "#0a0a09" : "#ece8e0";
 	}
 }
 

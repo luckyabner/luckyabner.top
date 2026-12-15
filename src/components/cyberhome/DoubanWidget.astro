@@ -1,60 +1,148 @@
 ---
-import { ArrowUpRight, BookOpen, Clapperboard } from "@lucide/astro";
-import type { CyberHomeFeeds } from "../../lib/cyberhome";
+import { ArrowUpRight } from "@lucide/astro";
+import { DOUBAN_PROFILE_URL } from "../../consts";
+import type { DoubanFeedData } from "../../lib/douban";
 
 interface Props {
-	feed: CyberHomeFeeds["douban"];
+	data: DoubanFeedData | null;
 }
 
-const { feed } = Astro.props;
-const items = feed.items.slice(0, 3);
+const { data } = Astro.props;
+const items = data?.items.slice(0, 6) ?? [];
 ---
 
-<section class="bento-card feed-card" aria-labelledby="feed-douban-title">
-	<div class="bento-head">
-		<div class="bento-label-group">
-			<span
-				class:list={["status-dot", feed.connected ? "is-ready" : "is-standby"]}
-				aria-hidden="true"
-			></span>
-			<h2 id="feed-douban-title" class="bento-label">Douban</h2>
+<section class="zone zone-douban" aria-labelledby="douban-log-title" data-douban-feed>
+	<div class="zone-header">
+		<div class="zone-title-wrap">
+			<span class="zone-index">02</span>
+			<span class="zone-slash" aria-hidden="true">//</span>
+			<h2 id="douban-log-title" class="zone-title">DOUBAN LOG</h2>
+			<span class="zone-sub-tag">近期书影音</span>
 		</div>
-		<span class="bento-meta-pill">{feed.providerLabel}</span>
+		<a
+			href={DOUBAN_PROFILE_URL}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="zone-action-link"
+		>
+			DOUBAN
+			<ArrowUpRight size={13} stroke-width={1.75} aria-hidden="true" />
+		</a>
 	</div>
 
-	{
-		items.length > 0 ? (
-			<ul class="douban-list">
-				{items.map((item) => (
-					<li>
+	<ol class="douban-stream" data-douban-list>
+		{
+			items.length > 0 ? (
+				items.map((item) => (
+					<li class="douban-entry">
 						<a
-							href={item.url ?? "#"}
-							target={item.url ? "_blank" : undefined}
-							rel={item.url ? "noopener noreferrer" : undefined}
-							class="douban-row"
+							href={item.link}
+							target="_blank"
+							rel="noopener noreferrer"
+							class="douban-card-link"
 						>
-							<span class="douban-row-title">{item.title}</span>
-							<span class="douban-row-meta">
-								{item.rating ? `${"★".repeat(item.rating)}` : item.date}
-								{item.url && <ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />}
-							</span>
+							<div class="douban-poster">
+								{item.posterUrl ? (
+									<img
+										src={item.posterUrl}
+										alt={item.title}
+										width="54"
+										height="76"
+										loading="lazy"
+										decoding="async"
+									/>
+								) : (
+									<span class="douban-poster-fallback" aria-hidden="true">
+										{item.action}
+									</span>
+								)}
+							</div>
+							<div class="douban-body">
+								<div class="douban-top-row">
+									<span class="douban-action-pill">{item.action}</span>
+									<h3 class="douban-item-title">{item.title}</h3>
+									<span class="douban-date">{item.date}</span>
+								</div>
+								{item.rating && (
+									<div class="douban-rating" aria-label={`评分 ${item.rating} / 5`}>
+										<span class="douban-stars" aria-hidden="true">
+											{"★".repeat(item.rating)}
+											<span class="douban-stars-dim">
+												{"★".repeat(5 - item.rating)}
+											</span>
+										</span>
+										{item.ratingLabel && (
+											<span class="douban-rating-label">{item.ratingLabel}</span>
+										)}
+									</div>
+								)}
+								{item.comment && <p class="douban-comment">“{item.comment}”</p>}
+							</div>
 						</a>
 					</li>
-				))}
-			</ul>
-		) : (
-			<div class="douban-standby">
-				<div class="douban-slots" aria-hidden="true">
-					<span class="douban-slot"><BookOpen size={15} stroke-width={1.5} /></span>
-					<span class="douban-slot"><Clapperboard size={15} stroke-width={1.5} /></span>
-					<span class="douban-slot douban-slot-faint"></span>
-				</div>
-				<div class="douban-standby-copy">
-					<p class="douban-standby-title">豆瓣书影音动态</p>
-					<p class="douban-standby-desc">待接入豆瓣 RSS / NeoDB 同步源</p>
-				</div>
-				<span class="standby-tag">Standby</span>
-			</div>
-		)
-	}
+				))
+			) : (
+				<li class="douban-empty">暂无豆瓣动态，稍后自动同步。</li>
+			)
+		}
+	</ol>
 </section>
+
+<script>
+	function escapeHtml(text: string): string {
+		return text
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;");
+	}
+
+	function initDoubanFeed() {
+		const root = document.querySelector<HTMLElement>("[data-douban-feed]");
+		if (!root || root.dataset.bound === "true") return;
+		root.dataset.bound = "true";
+
+		const list = root.querySelector<HTMLElement>("[data-douban-list]");
+		if (!list) return;
+
+		fetch("/api/douban.json")
+			.then((res) => (res.ok ? res.json() : null))
+			.then((fresh) => {
+				if (!fresh || !Array.isArray(fresh.items) || fresh.items.length === 0) return;
+
+				const items = fresh.items.slice(0, 6);
+				list.innerHTML = items
+					.map(
+						(item: {
+							link: string;
+							posterUrl?: string;
+							title: string;
+							action: string;
+							date: string;
+							rating?: number;
+							ratingLabel?: string;
+							comment?: string;
+						}) => {
+							const posterHtml = item.posterUrl
+								? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" width="54" height="76" loading="lazy" decoding="async" />`
+								: `<span class="douban-poster-fallback" aria-hidden="true">${escapeHtml(item.action)}</span>`;
+							const ratingHtml = item.rating
+								? `<div class="douban-rating" aria-label="评分 ${item.rating} / 5"><span class="douban-stars" aria-hidden="true">${"★".repeat(item.rating)}<span class="douban-stars-dim">${"★".repeat(5 - item.rating)}</span></span>${item.ratingLabel ? `<span class="douban-rating-label">${escapeHtml(item.ratingLabel)}</span>` : ""}</div>`
+								: "";
+							const commentHtml = item.comment
+								? `<p class="douban-comment">“${escapeHtml(item.comment)}”</p>`
+								: "";
+
+							return `<li class="douban-entry"><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="douban-card-link"><div class="douban-poster">${posterHtml}</div><div class="douban-body"><div class="douban-top-row"><span class="douban-action-pill">${escapeHtml(item.action)}</span><h3 class="douban-item-title">${escapeHtml(item.title)}</h3><span class="douban-date">${escapeHtml(item.date)}</span></div>${ratingHtml}${commentHtml}</div></a></li>`;
+						},
+					)
+					.join("");
+			})
+			.catch(() => {
+				// Keep build-time snapshot when offline.
+			});
+	}
+
+	document.addEventListener("astro:page-load", initDoubanFeed);
+	initDoubanFeed();
+</script>

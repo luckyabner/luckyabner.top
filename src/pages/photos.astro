@@ -116,7 +116,9 @@ const locatedCount = photos.filter((photo) => photo.location).length;
   }
 
   .photos-page {
-    padding-block: clamp(1rem, 2.5vh, 2rem) 2rem;
+    padding: 1.5rem;
+    border: 1px solid var(--line-strong);
+    background: var(--background);
   }
 
   .photos-heading {
@@ -125,17 +127,20 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.75rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
   }
 
   .photos-heading h1 {
     margin: 0;
     color: var(--text);
-    font-family: var(--font-sans);
-    font-size: clamp(1.75rem, 1.45rem + 0.9vw, 2.15rem);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1.15;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
 
   .photos-view-toggle {
@@ -144,22 +149,22 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     align-items: center;
     gap: 0.45rem;
     padding: 0.35rem 0.85rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
+    border: 1px solid var(--line-strong);
     background: var(--surface);
     color: var(--subtext);
-    font: inherit;
-    font-size: 0.8125rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
     font-weight: 500;
+    letter-spacing: 0.06em;
     line-height: 1.4;
+    text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: var(--card-shadow);
     -webkit-tap-highlight-color: transparent;
     transition:
-      color 180ms var(--ease-out-quart),
-      border-color 180ms var(--ease-out-quart),
-      background-color 180ms var(--ease-out-quart);
+      color 160ms var(--ease-out-quart),
+      border-color 160ms var(--ease-out-quart),
+      background-color 160ms var(--ease-out-quart);
   }
 
   .photos-controls {
@@ -220,8 +225,7 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     z-index: 0;
     height: clamp(22rem, 72vh, 48rem);
     overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: 1rem;
+    border: 1px solid var(--line-strong);
     background: var(--surface);
     font: inherit;
   }
@@ -342,7 +346,7 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     display: grid;
     aspect-ratio: 1;
     overflow: hidden;
-    border-radius: 0.65rem;
+    border: 1px solid var(--line);
     background: var(--photo-color, var(--surface));
     color: var(--text);
     text-decoration: none;

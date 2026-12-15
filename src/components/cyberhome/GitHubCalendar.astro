@@ -1,0 +1,226 @@
+---
+import { ArrowUpRight } from "@lucide/astro";
+import type { GitHubCalendarData } from "../../lib/github";
+
+interface Props {
+	data: GitHubCalendarData | null;
+	username: string;
+}
+
+const { data, username } = Astro.props;
+const profileUrl = `https://github.com/${username}`;
+---
+
+<section
+	class="zone zone-console"
+	aria-labelledby="github-calendar-title"
+	data-github-console
+>
+	<div class="zone-header">
+		<div class="zone-title-wrap">
+			<span class="zone-index">01</span>
+			<span class="zone-slash" aria-hidden="true">//</span>
+			<h2 id="github-calendar-title" class="zone-title">GITHUB COMMITS</h2>
+			<a
+				href={profileUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				class="console-handle"
+			>
+				@{username}
+				<ArrowUpRight size={12} stroke-width={1.75} aria-hidden="true" />
+			</a>
+		</div>
+
+		<div class="console-legend" aria-hidden="true">
+			<span>LESS</span>
+			<span class="gh-cell" data-level="0"></span>
+			<span class="gh-cell" data-level="1"></span>
+			<span class="gh-cell" data-level="2"></span>
+			<span class="gh-cell" data-level="3"></span>
+			<span class="gh-cell" data-level="4"></span>
+			<span>MORE</span>
+		</div>
+	</div>
+
+	<div class="console-metrics">
+		<div class="console-hero-stat">
+			<span class="console-big-num" data-gh-total>
+				{data ? data.totalContributions.toLocaleString("en-US") : "—"}
+			</span>
+			<span class="console-big-label">CONTRIBUTIONS / LAST 12 MONTHS</span>
+		</div>
+
+		<div class="console-substats">
+			<div class="console-substat">
+				<span class="console-sub-val" data-gh-streak>
+					{data ? `${data.currentStreak}d` : "—"}
+				</span>
+				<span class="console-sub-label">STREAK</span>
+			</div>
+			<div class="console-substat">
+				<span class="console-sub-val" data-gh-longest>
+					{data ? `${data.longestStreak}d` : "—"}
+				</span>
+				<span class="console-sub-label">BEST</span>
+			</div>
+			<div class="console-substat">
+				<span class="console-sub-val" data-gh-active>
+					{data ? data.activeDays : "—"}
+				</span>
+				<span class="console-sub-label">ACTIVE DAYS</span>
+			</div>
+		</div>
+	</div>
+
+	<div class="gh-matrix-scroll" data-gh-matrix-wrap>
+		{
+			data ? (
+				<div class="gh-matrix-inner" style={`--gh-weeks: ${data.weeks.length};`}>
+					<div class="gh-months" aria-hidden="true">
+						{data.months.map((m) => (
+							<span
+								class="gh-month-label"
+								style={`grid-column-start: ${m.weekIndex + 1};`}
+							>
+								{m.label}
+							</span>
+						))}
+					</div>
+
+					<div class="gh-body">
+						<div class="gh-weekdays" aria-hidden="true">
+							<span></span>
+							<span>MON</span>
+							<span></span>
+							<span>WED</span>
+							<span></span>
+							<span>FRI</span>
+							<span></span>
+						</div>
+
+						<div class="gh-weeks" role="grid" aria-label="GitHub contribution calendar">
+							{data.weeks.map((week) => (
+								<div class="gh-week" role="row">
+									{week.map((day) =>
+										day ? (
+											<button
+												type="button"
+												class="gh-cell"
+												data-level={day.level}
+												data-date={day.date}
+												data-count={day.count}
+												aria-label={`${day.date}: ${day.count} contributions`}
+											></button>
+										) : (
+											<span class="gh-cell is-pad" aria-hidden="true"></span>
+										),
+									)}
+								</div>
+							))}
+						</div>
+					</div>
+				</div>
+			) : (
+				<p class="console-empty">Unable to load GitHub contribution calendar right now.</p>
+			)
+		}
+	</div>
+
+	<div class="console-footer">
+		<span class="console-readout" data-gh-readout>
+			HOVER ANY CELL TO INSPECT DAILY COMMITS
+		</span>
+		<span class="console-source">SYNCED VIA GITHUB.COM</span>
+	</div>
+</section>
+
+<script>
+	function initGitHubConsole() {
+		const root = document.querySelector<HTMLElement>("[data-github-console]");
+		if (!root || root.dataset.bound === "true") return;
+		root.dataset.bound = "true";
+
+		const readout = root.querySelector<HTMLElement>("[data-gh-readout]");
+		const defaultReadout = "HOVER ANY CELL TO INSPECT DAILY COMMITS";
+
+		const bindHover = () => {
+			root.addEventListener("pointerover", (event) => {
+				const target = event.target;
+				if (!(target instanceof HTMLElement)) return;
+				const cell = target.closest<HTMLElement>(".gh-cell[data-date]");
+				if (!cell || !readout) return;
+				const date = cell.dataset.date ?? "";
+				const count = Number(cell.dataset.count ?? "0");
+				const suffix = count === 1 ? "CONTRIBUTION" : "CONTRIBUTIONS";
+				readout.textContent = `${date}  —  ${count} ${suffix}`;
+			});
+
+			root.addEventListener("focusin", (event) => {
+				const target = event.target;
+				if (!(target instanceof HTMLElement)) return;
+				const cell = target.closest<HTMLElement>(".gh-cell[data-date]");
+				if (!cell || !readout) return;
+				const date = cell.dataset.date ?? "";
+				const count = Number(cell.dataset.count ?? "0");
+				const suffix = count === 1 ? "CONTRIBUTION" : "CONTRIBUTIONS";
+				readout.textContent = `${date}  —  ${count} ${suffix}`;
+			});
+
+			root.addEventListener("pointerleave", () => {
+				if (readout) readout.textContent = defaultReadout;
+			});
+		};
+
+		bindHover();
+
+		// Quietly refresh from Cloudflare Edge-cached API so commits stay up to date
+		// even between deployments.
+		fetch("/api/github.json")
+			.then((res) => (res.ok ? res.json() : null))
+			.then((fresh) => {
+				if (!fresh || !Array.isArray(fresh.weeks) || fresh.weeks.length === 0) return;
+
+				const totalEl = root.querySelector<HTMLElement>("[data-gh-total]");
+				const streakEl = root.querySelector<HTMLElement>("[data-gh-streak]");
+				const longestEl = root.querySelector<HTMLElement>("[data-gh-longest]");
+				const activeEl = root.querySelector<HTMLElement>("[data-gh-active]");
+
+				if (totalEl) totalEl.textContent = Number(fresh.totalContributions).toLocaleString("en-US");
+				if (streakEl) streakEl.textContent = `${fresh.currentStreak}d`;
+				if (longestEl) longestEl.textContent = `${fresh.longestStreak}d`;
+				if (activeEl) activeEl.textContent = String(fresh.activeDays);
+
+				const wrap = root.querySelector<HTMLElement>("[data-gh-matrix-wrap]");
+				if (!wrap) return;
+
+				const weeksHtml = fresh.weeks
+					.map(
+						(week: Array<{ date: string; count: number; level: number } | null>) =>
+							`<div class="gh-week" role="row">${week
+								.map((day) =>
+									day
+										? `<button type="button" class="gh-cell" data-level="${day.level}" data-date="${day.date}" data-count="${day.count}" aria-label="${day.date}: ${day.count} contributions"></button>`
+										: `<span class="gh-cell is-pad" aria-hidden="true"></span>`,
+								)
+								.join("")}</div>`,
+					)
+					.join("");
+
+				const monthsHtml = (fresh.months ?? [])
+					.map(
+						(m: { label: string; weekIndex: number }) =>
+							`<span class="gh-month-label" style="grid-column-start: ${m.weekIndex + 1};">${m.label}</span>`,
+					)
+					.join("");
+
+				wrap.innerHTML = `<div class="gh-matrix-inner" style="--gh-weeks: ${fresh.weeks.length};"><div class="gh-months" aria-hidden="true">${monthsHtml}</div><div class="gh-body"><div class="gh-weekdays" aria-hidden="true"><span></span><span>MON</span><span></span><span>WED</span><span></span><span>FRI</span><span></span></div><div class="gh-weeks" role="grid" aria-label="GitHub contribution calendar">${weeksHtml}</div></div></div>`;
+			})
+			.catch(() => {
+				// Keep build-time snapshot when offline or during static preview.
+			});
+	}
+
+	document.addEventListener("astro:page-load", initGitHubConsole);
+	initGitHubConsole();
+</script>

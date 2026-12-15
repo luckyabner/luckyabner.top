@@ -1,31 +1,29 @@
 ---
-import { SITE_TITLE } from "../consts";
+import { ArrowUpRight } from "@lucide/astro";
+import { DOUBAN_PROFILE_URL, GITHUB_USERNAME } from "../consts";
 ---
 
 <footer class="site-footer" lang="en">
-  <div class="site-footer-meta">
-    <span class="site-footer-brand">{SITE_TITLE}</span>
-    <span class="site-footer-separator" aria-hidden="true">·</span>
+  <div class="site-footer-left">
+    <span class="footer-domain">LUCKYABNER.COM</span>
+    <span class="footer-sep" aria-hidden="true">/</span>
     <a
-      href="https://github.com/luckyabner"
-      title="Visit LuckyAbner on GitHub"
+      href={`https://github.com/${GITHUB_USERNAME}`}
       target="_blank"
-      rel="noreferrer"
+      rel="noopener noreferrer"
     >
-      GitHub
+      GITHUB <ArrowUpRight size={12} stroke-width={1.7} aria-hidden="true" />
     </a>
-    <span class="site-footer-separator" aria-hidden="true">·</span>
-    <a href="/rss.xml">RSS</a>
+    <span class="footer-sep" aria-hidden="true">/</span>
+    <a
+      href={DOUBAN_PROFILE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      DOUBAN <ArrowUpRight size={12} stroke-width={1.7} aria-hidden="true" />
+    </a>
   </div>
-  <figure class="site-colophon-badge">
-    <img
-      src="/zero-generative-ai.png"
-      width="640"
-      height="463"
-      alt="Zero Generative AI Intervention"
-      title="Zero Generative AI Intervention — 本站内容均为本人独立思考与书写，无生成式 AI 参与"
-      loading="lazy"
-      decoding="async"
-    />
-  </figure>
+  <div class="site-footer-right">
+    <span class="footer-human-note">ZERO GENERATIVE AI INTERVENTION</span>
+  </div>
 </footer>
