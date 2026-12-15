@@ -15,8 +15,11 @@ export default defineConfig({
 
 	vite: {
 		plugins: [tailwindcss()],
-		// PhotoSwipe is already ESM; avoid stale dev pre-bundle URLs on first click.
-		optimizeDeps: { exclude: ['photoswipe'] },
+		// PhotoSwipe is already ESM; include Leaflet (UMD/CJS) so dev pre-bundle never goes stale.
+		optimizeDeps: {
+			include: ['leaflet'],
+			exclude: ['photoswipe'],
+		},
 	},
 
 	adapter: cloudflare({

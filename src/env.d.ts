@@ -7,8 +7,16 @@ declare namespace App {
   interface Locals extends Runtime {}
 }
 
+interface CyberhomeKV {
+  get<T = unknown>(key: string, type: "json"): Promise<T | null>;
+  get(key: string, type?: "text"): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+}
+
 interface Env {
   ASSETS: { fetch: typeof fetch };
+  CYBERHOME_KV?: CyberhomeKV;
+  AI_USAGE_SYNC_TOKEN?: string;
   APPLE_TEAM_ID?: string;
   APPLE_MUSIC_KEY_ID?: string;
   APPLE_MUSIC_PRIVATE_KEY?: string;
@@ -17,6 +25,7 @@ interface Env {
 
 interface ImportMetaEnv {
   readonly PUBLIC_CARTO_BASEMAPS_KEY?: string;
+  readonly AI_USAGE_SYNC_TOKEN?: string;
   readonly APPLE_TEAM_ID?: string;
   readonly APPLE_MUSIC_KEY_ID?: string;
   readonly APPLE_MUSIC_PRIVATE_KEY?: string;

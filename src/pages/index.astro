@@ -1,5 +1,6 @@
 ---
 import { ArrowUpRight } from "@lucide/astro";
+import AiUsageWidget from "../components/cyberhome/AiUsageWidget.astro";
 import DoubanWidget from "../components/cyberhome/DoubanWidget.astro";
 import GitHubCalendar from "../components/cyberhome/GitHubCalendar.astro";
 import MusicWidget from "../components/cyberhome/MusicWidget.astro";
@@ -11,17 +12,20 @@ import {
 } from "../consts";
 import catalog from "../data/photos.json";
 import Layout from "../layouts/Layout.astro";
+import { fetchAiUsage } from "../lib/ai-usage";
 import {
 	fetchAppleMusicRecent,
 	resolveAppleMusicCredentials,
 } from "../lib/apple-music";
 import { fetchDoubanFeed } from "../lib/douban";
 import { fetchGitHubCalendar } from "../lib/github";
-import type { Photo } from "../lib/photos";
+import { formatPhotoEquipment, formatPhotoSettings } from "../lib/photo-exif.mjs";
+import { photoSrcset, type Photo } from "../lib/photos";
 
 const runtimeEnv = Astro.locals.runtime?.env as Record<string, unknown> | undefined;
-const [githubData, doubanData, musicData] = await Promise.all([
+const [githubData, aiUsageData, doubanData, musicData] = await Promise.all([
 	fetchGitHubCalendar(GITHUB_USERNAME),
+	fetchAiUsage(runtimeEnv),
 	fetchDoubanFeed(DOUBAN_USER_ID),
 	fetchAppleMusicRecent(resolveAppleMusicCredentials(runtimeEnv)),
 ]);
@@ -30,15 +34,27 @@ const allPhotos = (catalog.photos as Photo[])
 	.filter((photo) => photo.published)
 	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
 
-const heroPhotos = allPhotos.slice(0, 5);
+const heroPhotos = allPhotos.slice(0, 6);
+
+const wallSpecs = [
+	{ tilt: "-2.1deg", offsetY: "0.2rem", fastener: "tape", tapeTilt: "-3.5deg" },
+	{ tilt: "1.6deg", offsetY: "-0.35rem", fastener: "pin-brass", tapeTilt: "0deg" },
+	{ tilt: "-1.5deg", offsetY: "0.3rem", fastener: "tape", tapeTilt: "4.5deg" },
+	{ tilt: "1.8deg", offsetY: "-0.15rem", fastener: "pin-ink", tapeTilt: "0deg" },
+	{ tilt: "-1.7deg", offsetY: "0.35rem", fastener: "tape", tapeTilt: "2.2deg" },
+	{ tilt: "1.3deg", offsetY: "-0.25rem", fastener: "pin-brass", tapeTilt: "0deg" },
+] as const;
 ---
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
 	<h1 class="sr-only">{SITE_TITLE}</h1>
 
 	<div class="gallery-home">
-		<!-- 1. Top: GitHub Commit Ribbon -->
-		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+		<!-- 1. Top: Engineering Telemetry Row (Commits + AI Tokens) -->
+		<div class="telemetry-grid">
+			<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
+			<AiUsageWidget data={aiUsageData} />
+		</div>
 
 		<!-- 2. Middle: Culture (Douban) + Listening & Zero-AI Seal -->
 		<div class="living-grid">
@@ -50,7 +66,12 @@ const heroPhotos = allPhotos.slice(0, 5);
 				<MusicWidget data={musicData} />
 
 				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
-					<figure class="seal-mount">
+					<div class="seal-copy">
+						<span class="seal-kicker">Colophon</span>
+						<p class="seal-title">Human-crafted</p>
+						<p class="seal-meta">Photos · Notes · Curated by hand</p>
+					</div>
+					<figure class="seal-stamp">
 						<img
 							src="/zero-generative-ai.png"
 							width="640"
@@ -61,16 +82,18 @@ const heroPhotos = allPhotos.slice(0, 5);
 							decoding="async"
 						/>
 					</figure>
-					<p class="seal-title">Human-crafted</p>
 				</section>
 			</div>
 		</div>
 
-		<!-- 3. Bottom: Photographs Gallery Mosaic -->
+		<!-- 3. Bottom: Studio Pinboard Photo Wall -->
 		{
 			heroPhotos.length > 0 && (
-				<section class="gallery-hero" aria-labelledby="hero-photos-title">
-					<div class="section-bar">
+				<section
+					class="glass-panel photo-wall-board"
+					aria-labelledby="hero-photos-title"
+				>
+					<div class="panel-header">
 						<div class="panel-heading-group">
 							<h2 id="hero-photos-title" class="editorial-heading">Photographs</h2>
 						</div>
@@ -80,38 +103,63 @@ const heroPhotos = allPhotos.slice(0, 5);
 						</a>
 					</div>
 
-					<ol class="gallery-mosaic" aria-label="Featured photographs">
-						{heroPhotos.map((photo, index) => (
-							<li class:list={["mosaic-cell", { "is-hero": index === 0 }]}>
-								<a
-									href="/photos/"
-									data-astro-prefetch="hover"
-									class="mosaic-link"
-									style={{ "--photo-color": photo.placeholder }}
-									aria-label={photo.location?.name || photo.title || photo.alt}
+					<ol id="home-photo-wall" class="photo-wall" data-photo-wall aria-label="Pinned photographs">
+						{heroPhotos.map((photo, index) => {
+							const spec = wallSpecs[index % wallSpecs.length];
+							const caption = photo.location?.name || photo.title || "";
+							return (
+								<li
+									class="wall-slot"
+									style={`--tilt: ${spec.tilt}; --offset-y: ${spec.offsetY}; --tape-tilt: ${spec.tapeTilt};`}
 								>
-									<img
-										src={photo.thumbnails[0].src}
-										width={photo.thumbnails[0].width}
-										height={photo.thumbnails[0].height}
-										alt={photo.alt}
-										loading="lazy"
-										decoding="async"
-									/>
-									<span class="mosaic-caption">
-										{photo.location?.name && (
-											<span class="mosaic-loc">{photo.location.name}</span>
-										)}
-										<span class="mosaic-date">
-											{photo.takenAt.slice(0, 10).replace(/-/g, ".")}
+									<a
+										href={photo.large.src}
+										data-astro-reload
+										data-astro-prefetch="false"
+										data-pswp-width={photo.large.width}
+										data-pswp-height={photo.large.height}
+										data-pswp-srcset={photoSrcset([...photo.thumbnails, photo.large])}
+										data-cropped="true"
+										data-photo-title={photo.title}
+										data-photo-location={photo.location?.name}
+										data-photo-settings={formatPhotoSettings(photo.exif)}
+										data-photo-equipment={formatPhotoEquipment(photo.exif)}
+										class="wall-print"
+										aria-label={`View ${caption || photo.alt}`}
+									>
+										<span
+											class:list={["wall-fastener", `is-${spec.fastener}`]}
+											aria-hidden="true"
+										/>
+										<span
+											class="wall-photo-frame"
+											style={`--photo-color: ${photo.placeholder};`}
+										>
+											<img
+												src={photo.thumbnails[0].src}
+												width={photo.thumbnails[0].width}
+												height={photo.thumbnails[0].height}
+												alt={photo.alt}
+												loading="lazy"
+												decoding="async"
+											/>
 										</span>
-									</span>
-								</a>
-							</li>
-						))}
+										<span class="wall-print-footer">
+											<span class="wall-print-loc">{caption}</span>
+											<span class="wall-print-date">
+												{photo.takenAt.slice(0, 10).replace(/-/g, ".")}
+											</span>
+										</span>
+									</a>
+								</li>
+							);
+						})}
 					</ol>
 				</section>
 			)
 		}
 	</div>
+	<script>
+		import "../scripts/photo-wall-lightbox";
+	</script>
 </Layout>

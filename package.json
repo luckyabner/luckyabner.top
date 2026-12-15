@@ -14,7 +14,9 @@
     "lint:fix": "eslint . --fix",
     "photos:prepare": "node scripts/prepare-photos.mjs",
     "photos:check": "node scripts/check-photos.mjs",
-    "test:photos": "node --test scripts/tests/photos.test.mjs"
+    "test:photos": "node --test scripts/tests/photos.test.mjs",
+    "sync:ai-usage": "node scripts/sync-ai-usage.mjs",
+    "sync:ai-usage:install": "node scripts/install-ai-usage-launchd.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",

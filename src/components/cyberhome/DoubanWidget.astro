@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { data } = Astro.props;
-const items = data?.items.slice(0, 4) ?? [];
+const items = data?.items.slice(0, 6) ?? [];
 ---
 
 <section class="glass-panel douban-panel" aria-labelledby="douban-log-title" data-douban-feed>
@@ -104,7 +104,7 @@ const items = data?.items.slice(0, 4) ?? [];
 			.then((fresh) => {
 				if (!fresh || !Array.isArray(fresh.items) || fresh.items.length === 0) return;
 
-				const items = fresh.items.slice(0, 4);
+				const items = fresh.items.slice(0, 6);
 				list.innerHTML = items
 					.map(
 						(item: {

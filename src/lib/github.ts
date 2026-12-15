@@ -15,6 +15,8 @@ export interface GitHubCalendarData {
 	activeDays: number;
 	currentStreak: number;
 	longestStreak: number;
+	last30Days: number;
+	bestDay: { date: string; count: number } | null;
 	weeks: (ContributionDay | null)[][];
 	months: MonthMarker[];
 	fetchedAt: string;
@@ -84,16 +86,24 @@ export function parseGitHubContributionsHtml(
 	let activeDays = 0;
 	let longestStreak = 0;
 	let runningStreak = 0;
+	let bestDay: { date: string; count: number } | null = null;
 
 	for (const day of days) {
 		if (day.count > 0) {
 			activeDays += 1;
 			runningStreak += 1;
 			if (runningStreak > longestStreak) longestStreak = runningStreak;
+			if (!bestDay || day.count > bestDay.count) {
+				bestDay = { date: day.date, count: day.count };
+			}
 		} else {
 			runningStreak = 0;
 		}
 	}
+
+	const last30Days = days
+		.slice(-30)
+		.reduce((sum, day) => sum + day.count, 0);
 
 	// Current streak: count backwards from latest day (allowing today to still be 0)
 	let currentStreak = 0;
@@ -153,6 +163,8 @@ export function parseGitHubContributionsHtml(
 		activeDays,
 		currentStreak,
 		longestStreak,
+		last30Days,
+		bestDay,
 		weeks,
 		months,
 		fetchedAt: new Date().toISOString(),

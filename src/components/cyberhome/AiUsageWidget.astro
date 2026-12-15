@@ -1,0 +1,526 @@
+---
+import {
+	type AiUsageData,
+	formatCompactTokens,
+} from "../../lib/ai-usage";
+
+interface Props {
+	data: AiUsageData | null;
+}
+
+const { data } = Astro.props;
+
+const PROVIDER_COLORS: Record<string, string> = {
+	claude: "#d97757",
+	antigravity: "#7c6ee6",
+	codex: "#3b82a6",
+	pi: "#3d9970",
+};
+
+function providerColor(id: string): string {
+	return PROVIDER_COLORS[id] ?? "#8b8680";
+}
+
+function shortDay(day: string): string {
+	return day.slice(5);
+}
+
+const W = 360;
+const H = 88;
+const PAD_TOP = 8;
+const PAD_BOTTOM = 6;
+const PLOT_H = H - PAD_TOP - PAD_BOTTOM;
+
+function buildSmoothPath(values: number[], maxVal: number): {
+	line: string;
+	area: string;
+} {
+	const count = values.length;
+	if (count === 0) return { line: "", area: "" };
+
+	const safeMax = maxVal > 0 ? maxVal : 1;
+	const stepX = count > 1 ? W / (count - 1) : 0;
+	const baselineY = H - PAD_BOTTOM;
+
+	const points = values.map((v, i) => ({
+		x: Math.round(i * stepX * 10) / 10,
+		y: Math.round((baselineY - (Math.max(0, v) / safeMax) * PLOT_H) * 10) / 10,
+	}));
+
+	if (points.length === 1) {
+		const p = points[0];
+		return {
+			line: `M ${p.x} ${p.y}`,
+			area: `M ${p.x} ${baselineY} L ${p.x} ${p.y} L ${p.x} ${baselineY} Z`,
+		};
+	}
+
+	let line = `M ${points[0].x} ${points[0].y}`;
+	for (let i = 0; i < points.length - 1; i += 1) {
+		const p0 = points[Math.max(0, i - 1)];
+		const p1 = points[i];
+		const p2 = points[i + 1];
+		const p3 = points[Math.min(points.length - 1, i + 2)];
+
+		const tension = 0.2;
+		const cp1x = p1.x + (p2.x - p0.x) * tension;
+		const cp1y = Math.min(baselineY, Math.max(PAD_TOP, p1.y + (p2.y - p0.y) * tension));
+		const cp2x = p2.x - (p3.x - p1.x) * tension;
+		const cp2y = Math.min(baselineY, Math.max(PAD_TOP, p2.y - (p3.y - p1.y) * tension));
+
+		line += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+	}
+
+	const last = points[points.length - 1];
+	const area = `${line} L ${last.x.toFixed(1)} ${baselineY} L ${points[0].x.toFixed(1)} ${baselineY} Z`;
+	return { line, area };
+}
+
+const days = data?.days ?? [];
+const maxDayTotal = days.reduce((acc, d) => Math.max(acc, d.total), 0);
+const chartCeiling = maxDayTotal > 0 ? maxDayTotal * 1.12 : 1;
+
+const totalSeries = buildSmoothPath(
+	days.map((d) => d.total),
+	chartCeiling,
+);
+
+const topModelByProvider = new Map<string, string>();
+for (const model of data?.models ?? []) {
+	if (!topModelByProvider.has(model.provider)) {
+		topModelByProvider.set(model.provider, model.id.split("/").pop() ?? model.id);
+	}
+}
+
+const topProviders = (data?.providers ?? []).slice(0, 4);
+const providerSeries = topProviders.map((p) => ({
+	id: p.id,
+	label: p.label,
+	color: providerColor(p.id),
+	...buildSmoothPath(
+		days.map((d) => d.byProvider[p.id] ?? 0),
+		chartCeiling,
+	),
+}));
+
+const firstDay = days.length > 0 ? days[0].day : "";
+const midDay = days.length > 0 ? days[Math.floor(days.length / 2)].day : "";
+const lastDay = days.length > 0 ? days[days.length - 1].day : "";
+
+const defaultReadout = data
+	? `${data.windowDays}d · ${data.totalSessions.toLocaleString("en-US")} sessions`
+	: "Syncing…";
+---
+
+<section
+	class="glass-panel ai-usage-panel"
+	aria-labelledby="ai-usage-title"
+	data-ai-usage
+>
+	<div class="panel-header">
+		<div class="panel-heading-group">
+			<h2 id="ai-usage-title" class="editorial-heading">AI Tokens</h2>
+		</div>
+
+		<span class="commit-readout ai-readout" data-ai-readout>
+			{defaultReadout}
+		</span>
+	</div>
+
+	<div class="ai-usage-body" data-ai-body>
+		{
+			data ? (
+				<>
+					<div class="ai-hero-row">
+						<div class="ai-hero-metric">
+							<span class="ai-hero-value">
+								{formatCompactTokens(data.totalTokens)}
+							</span>
+							<span class="ai-hero-unit">tokens</span>
+						</div>
+						{data.peakDay && (
+							<span class="ai-peak-pill">
+								peak {formatCompactTokens(data.peakDay.tokens)}
+							</span>
+						)}
+					</div>
+
+					<div class="ai-chart-col">
+						<div class="ai-chart-frame" data-ai-chart-frame>
+							<svg
+								class="ai-chart-svg"
+								viewBox={`0 0 ${W} ${H}`}
+								preserveAspectRatio="none"
+								role="img"
+								aria-label={`Daily AI token usage from ${firstDay} to ${lastDay}`}
+							>
+								<defs>
+									<linearGradient id="aiTotalFill" x1="0" y1="0" x2="0" y2="1">
+										<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.16" />
+										<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" />
+									</linearGradient>
+								</defs>
+
+								<line x1="0" y1={PAD_TOP} x2={W} y2={PAD_TOP} class="ai-grid-line" />
+								<line
+									x1="0"
+									y1={PAD_TOP + PLOT_H / 2}
+									x2={W}
+									y2={PAD_TOP + PLOT_H / 2}
+									class="ai-grid-line"
+								/>
+								<line x1="0" y1={H - PAD_BOTTOM} x2={W} y2={H - PAD_BOTTOM} class="ai-grid-base" />
+
+								{totalSeries.area && (
+									<path d={totalSeries.area} fill="url(#aiTotalFill)" class="ai-total-area" />
+								)}
+
+								{providerSeries.map((series) => (
+									<path
+										d={series.line}
+										fill="none"
+										stroke={series.color}
+										stroke-width="1.5"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+										class="ai-provider-curve"
+									/>
+								))}
+
+								<line
+									x1="0"
+									y1={PAD_TOP}
+									x2="0"
+									y2={H - PAD_BOTTOM}
+									class="ai-hover-line"
+									data-ai-hover-line
+								/>
+								<circle
+									cx="0"
+									cy="0"
+									r="3.2"
+									class="ai-hover-dot"
+									data-ai-hover-dot
+								/>
+							</svg>
+						</div>
+
+						<div class="ai-chart-xaxis" aria-hidden="true">
+							<span>{shortDay(firstDay)}</span>
+							<span>{shortDay(midDay)}</span>
+							<span>{shortDay(lastDay)}</span>
+						</div>
+					</div>
+
+					<div class="ai-share-bar" role="img" aria-label="Token share by provider">
+						{topProviders.map((provider) => (
+							<span
+								class="ai-share-seg"
+								style={`width: ${Math.max(provider.share, 1.5)}%; background: ${providerColor(provider.id)};`}
+								title={`${provider.label}: ${formatCompactTokens(provider.tokens)} (${provider.share}%)`}
+							/>
+						))}
+					</div>
+
+					<ul class="ai-provider-grid" aria-label="Providers and top models">
+						{topProviders.map((provider) => {
+							const modelName = topModelByProvider.get(provider.id) ?? "";
+							return (
+								<li
+									class="ai-provider-cell"
+									title={`${provider.label}${modelName ? ` · ${modelName}` : ""}: ${formatCompactTokens(provider.tokens)} (${provider.share}%)`}
+								>
+									<div class="ai-provider-top">
+										<span class="ai-provider-name">
+											<span
+												class="ai-color-dot"
+												style={`background: ${providerColor(provider.id)};`}
+												aria-hidden="true"
+											/>
+											<span class="ai-provider-label">{provider.label}</span>
+										</span>
+										<span class="ai-provider-tokens">{formatCompactTokens(provider.tokens)}</span>
+									</div>
+									<div class="ai-provider-sub">
+										<span class="ai-model-sub">{modelName}</span>
+										<span class="ai-provider-share">{provider.share.toFixed(1)}%</span>
+									</div>
+								</li>
+							);
+						})}
+					</ul>
+				</>
+			) : (
+				<p class="panel-empty">Awaiting AI token telemetry…</p>
+			)
+		}
+	</div>
+
+	<script
+		type="application/json"
+		data-ai-seed
+		set:html={JSON.stringify(data ?? null)}
+	/>
+</section>
+
+<script>
+	interface AiProviderItem {
+		id: string;
+		label: string;
+		tokens: number;
+		share: number;
+		sessions: number;
+	}
+
+	interface AiModelItem {
+		id: string;
+		provider: string;
+		tokens: number;
+		share: number;
+	}
+
+	interface AiDayPoint {
+		day: string;
+		total: number;
+		byProvider: Record<string, number>;
+	}
+
+	interface AiPayload {
+		windowDays: number;
+		totalTokens: number;
+		totalSessions: number;
+		activeDays: number;
+		peakDay: { day: string; tokens: number } | null;
+		providers: AiProviderItem[];
+		models: AiModelItem[];
+		days: AiDayPoint[];
+	}
+
+	const COLORS: Record<string, string> = {
+		claude: "#d97757",
+		antigravity: "#7c6ee6",
+		codex: "#3b82a6",
+		pi: "#3d9970",
+	};
+
+	const W = 360;
+	const H = 88;
+	const PAD_TOP = 8;
+	const PAD_BOTTOM = 6;
+	const PLOT_H = H - PAD_TOP - PAD_BOTTOM;
+
+	function colorOf(id: string): string {
+		return COLORS[id] ?? "#8b8680";
+	}
+
+	function escapeHtml(text: string): string {
+		return text
+			.replace(/&/g, "&amp;")
+			.replace(/</g, "&lt;")
+			.replace(/>/g, "&gt;")
+			.replace(/"/g, "&quot;");
+	}
+
+	function formatCompact(value: number): string {
+		if (!Number.isFinite(value) || value <= 0) return "0";
+		if (value >= 1e9) return `${(value / 1e9).toFixed(2)}B`;
+		if (value >= 1e8) return `${Math.round(value / 1e6)}M`;
+		if (value >= 1e7) return `${(value / 1e6).toFixed(1)}M`;
+		if (value >= 1e6) return `${(value / 1e6).toFixed(2)}M`;
+		if (value >= 1e4) return `${(value / 1e3).toFixed(1)}K`;
+		if (value >= 1e3) return `${(value / 1e3).toFixed(2)}K`;
+		return String(Math.round(value));
+	}
+
+	function buildSmoothPath(values: number[], maxVal: number): { line: string; area: string } {
+		const count = values.length;
+		if (count === 0) return { line: "", area: "" };
+		const safeMax = maxVal > 0 ? maxVal : 1;
+		const stepX = count > 1 ? W / (count - 1) : 0;
+		const baselineY = H - PAD_BOTTOM;
+
+		const pts = values.map((v, i) => ({
+			x: Math.round(i * stepX * 10) / 10,
+			y: Math.round((baselineY - (Math.max(0, v) / safeMax) * PLOT_H) * 10) / 10,
+		}));
+
+		if (pts.length === 1) {
+			const p = pts[0];
+			return {
+				line: `M ${p.x} ${p.y}`,
+				area: `M ${p.x} ${baselineY} L ${p.x} ${p.y} L ${p.x} ${baselineY} Z`,
+			};
+		}
+
+		let line = `M ${pts[0].x} ${pts[0].y}`;
+		for (let i = 0; i < pts.length - 1; i += 1) {
+			const p0 = pts[Math.max(0, i - 1)];
+			const p1 = pts[i];
+			const p2 = pts[i + 1];
+			const p3 = pts[Math.min(pts.length - 1, i + 2)];
+			const t = 0.2;
+			const cp1x = p1.x + (p2.x - p0.x) * t;
+			const cp1y = Math.min(baselineY, Math.max(PAD_TOP, p1.y + (p2.y - p0.y) * t));
+			const cp2x = p2.x - (p3.x - p1.x) * t;
+			const cp2y = Math.min(baselineY, Math.max(PAD_TOP, p2.y - (p3.y - p1.y) * t));
+			line += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+		}
+
+		const last = pts[pts.length - 1];
+		return {
+			line,
+			area: `${line} L ${last.x.toFixed(1)} ${baselineY} L ${pts[0].x.toFixed(1)} ${baselineY} Z`,
+		};
+	}
+
+	function initAiUsagePanel() {
+		const root = document.querySelector<HTMLElement>("[data-ai-usage]");
+		if (!root || root.dataset.bound === "true") return;
+		root.dataset.bound = "true";
+
+		const body = root.querySelector<HTMLElement>("[data-ai-body]");
+		const readout = root.querySelector<HTMLElement>("[data-ai-readout]");
+		const seedEl = root.querySelector<HTMLScriptElement>("[data-ai-seed]");
+		if (!body || !readout) return;
+
+		let current: AiPayload | null = null;
+		let defaultReadout = readout.textContent?.trim() || "Standby";
+		let chartCeiling = 1;
+		let labelMap = new Map<string, string>();
+
+		const bindHover = () => {
+			const frame = root.querySelector<HTMLElement>("[data-ai-chart-frame]");
+			const hoverLine = root.querySelector<SVGLineElement>("[data-ai-hover-line]");
+			const hoverDot = root.querySelector<SVGCircleElement>("[data-ai-hover-dot]");
+			if (!frame || !hoverLine || !hoverDot || !current || current.days.length === 0) return;
+
+			const days = current.days;
+			const baselineY = H - PAD_BOTTOM;
+
+			const showIndex = (idx: number) => {
+				const clamped = Math.max(0, Math.min(days.length - 1, idx));
+				const item = days[clamped];
+				const x = days.length > 1 ? (clamped / (days.length - 1)) * W : 0;
+				const y = baselineY - (Math.max(0, item.total) / chartCeiling) * PLOT_H;
+
+				hoverLine.setAttribute("x1", x.toFixed(1));
+				hoverLine.setAttribute("x2", x.toFixed(1));
+				hoverLine.classList.add("is-active");
+
+				hoverDot.setAttribute("cx", x.toFixed(1));
+				hoverDot.setAttribute("cy", y.toFixed(1));
+				hoverDot.classList.add("is-active");
+
+				const topEntry = Object.entries(item.byProvider)
+					.filter(([, v]) => v > 0)
+					.sort((a, b) => b[1] - a[1])[0];
+
+				readout.textContent = topEntry
+					? `${item.day.slice(5)} · ${formatCompact(item.total)} (${labelMap.get(topEntry[0]) ?? topEntry[0]})`
+					: `${item.day.slice(5)} · 0`;
+			};
+
+			frame.addEventListener("pointermove", (event) => {
+				const rect = frame.getBoundingClientRect();
+				if (rect.width <= 0) return;
+				const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+				showIndex(Math.round(ratio * (days.length - 1)));
+			});
+
+			frame.addEventListener("pointerleave", () => {
+				hoverLine.classList.remove("is-active");
+				hoverDot.classList.remove("is-active");
+				readout.textContent = defaultReadout;
+			});
+		};
+
+		const render = (data: AiPayload) => {
+			current = data;
+			const days = data.days ?? [];
+			if (days.length === 0) return;
+
+			const maxDay = days.reduce((acc, d) => Math.max(acc, d.total), 0);
+			chartCeiling = maxDay > 0 ? maxDay * 1.12 : 1;
+			labelMap = new Map(data.providers.map((p) => [p.id, p.label]));
+			defaultReadout = `${data.windowDays}d · ${data.totalSessions.toLocaleString("en-US")} sessions`;
+			readout.textContent = defaultReadout;
+
+			const topModelByProvider = new Map<string, string>();
+			for (const m of data.models ?? []) {
+				if (!topModelByProvider.has(m.provider)) {
+					topModelByProvider.set(m.provider, m.id.split("/").pop() ?? m.id);
+				}
+			}
+
+			const topProviders = data.providers.slice(0, 4);
+			const totalSeries = buildSmoothPath(
+				days.map((d) => d.total),
+				chartCeiling,
+			);
+			const providerCurvesHtml = topProviders
+				.map((p) => {
+					const s = buildSmoothPath(
+						days.map((d) => d.byProvider[p.id] ?? 0),
+						chartCeiling,
+					);
+					return `<path d="${s.line}" fill="none" stroke="${colorOf(p.id)}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ai-provider-curve" />`;
+				})
+				.join("");
+
+			const shareSegsHtml = topProviders
+				.map(
+					(p) =>
+						`<span class="ai-share-seg" style="width: ${Math.max(p.share, 1.5)}%; background: ${colorOf(p.id)};" title="${escapeHtml(p.label)}: ${formatCompact(p.tokens)} (${p.share}%)"></span>`,
+				)
+				.join("");
+
+			const providerCellsHtml = topProviders
+				.map((p) => {
+					const modelName = topModelByProvider.get(p.id) ?? "";
+					return `<li class="ai-provider-cell" title="${escapeHtml(p.label)}${modelName ? ` · ${escapeHtml(modelName)}` : ""}: ${formatCompact(p.tokens)} (${p.share}%)"><div class="ai-provider-top"><span class="ai-provider-name"><span class="ai-color-dot" style="background: ${colorOf(p.id)};" aria-hidden="true"></span><span class="ai-provider-label">${escapeHtml(p.label)}</span></span><span class="ai-provider-tokens">${formatCompact(p.tokens)}</span></div><div class="ai-provider-sub"><span class="ai-model-sub">${escapeHtml(modelName)}</span><span class="ai-provider-share">${p.share.toFixed(1)}%</span></div></li>`;
+				})
+				.join("");
+
+			const peakHtml = data.peakDay
+				? `<span class="ai-peak-pill">peak ${formatCompact(data.peakDay.tokens)}</span>`
+				: "";
+
+			const firstDay = days[0].day;
+			const midDay = days[Math.floor(days.length / 2)].day;
+			const lastDay = days[days.length - 1].day;
+
+			body.innerHTML = `<div class="ai-hero-row"><div class="ai-hero-metric"><span class="ai-hero-value">${formatCompact(data.totalTokens)}</span><span class="ai-hero-unit">tokens</span></div>${peakHtml}</div><div class="ai-chart-col"><div class="ai-chart-frame" data-ai-chart-frame><svg class="ai-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Daily AI token usage from ${escapeHtml(firstDay)} to ${escapeHtml(lastDay)}"><defs><linearGradient id="aiTotalFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.16" /><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.0" /></linearGradient></defs><line x1="0" y1="${PAD_TOP}" x2="${W}" y2="${PAD_TOP}" class="ai-grid-line" /><line x1="0" y1="${PAD_TOP + PLOT_H / 2}" x2="${W}" y2="${PAD_TOP + PLOT_H / 2}" class="ai-grid-line" /><line x1="0" y1="${H - PAD_BOTTOM}" x2="${W}" y2="${H - PAD_BOTTOM}" class="ai-grid-base" /><path d="${totalSeries.area}" fill="url(#aiTotalFill)" class="ai-total-area" />${providerCurvesHtml}<line x1="0" y1="${PAD_TOP}" x2="0" y2="${H - PAD_BOTTOM}" class="ai-hover-line" data-ai-hover-line /><circle cx="0" cy="0" r="3.2" class="ai-hover-dot" data-ai-hover-dot /></svg></div><div class="ai-chart-xaxis" aria-hidden="true"><span>${escapeHtml(firstDay.slice(5))}</span><span>${escapeHtml(midDay.slice(5))}</span><span>${escapeHtml(lastDay.slice(5))}</span></div></div><div class="ai-share-bar" role="img" aria-label="Token share by provider">${shareSegsHtml}</div><ul class="ai-provider-grid" aria-label="Providers and top models">${providerCellsHtml}</ul>`;
+
+			bindHover();
+		};
+
+		try {
+			const seeded = JSON.parse(seedEl?.textContent || "null") as AiPayload | null;
+			if (seeded && Array.isArray(seeded.days) && seeded.days.length > 0) {
+				current = seeded;
+				const maxDay = seeded.days.reduce((acc, d) => Math.max(acc, d.total), 0);
+				chartCeiling = maxDay > 0 ? maxDay * 1.12 : 1;
+				labelMap = new Map(seeded.providers.map((p) => [p.id, p.label]));
+				bindHover();
+			}
+		} catch {
+			// Ignore malformed seed.
+		}
+
+		fetch("/api/ai-usage.json")
+			.then((res) => (res.ok ? res.json() : null))
+			.then((fresh) => {
+				if (fresh && Array.isArray(fresh.days) && fresh.days.length > 0) {
+					render(fresh as AiPayload);
+				} else if (!current) {
+					readout.textContent = "Standby";
+				}
+			})
+			.catch(() => {
+				if (!current) readout.textContent = "Standby";
+			});
+	}
+
+	document.addEventListener("astro:page-load", initAiUsagePanel);
+	initAiUsagePanel();
+</script>
