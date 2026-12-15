@@ -5,25 +5,51 @@ import { DOUBAN_PROFILE_URL, GITHUB_USERNAME } from "../consts";
 
 <footer class="site-footer" lang="en">
   <div class="site-footer-left">
-    <span class="footer-domain">LUCKYABNER.COM</span>
-    <span class="footer-sep" aria-hidden="true">/</span>
+    <span class="footer-domain">luckyabner.com</span>
+    <span class="footer-dot" aria-hidden="true">·</span>
     <a
       href={`https://github.com/${GITHUB_USERNAME}`}
       target="_blank"
       rel="noopener noreferrer"
     >
-      GITHUB <ArrowUpRight size={12} stroke-width={1.7} aria-hidden="true" />
+      GitHub <ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
     </a>
-    <span class="footer-sep" aria-hidden="true">/</span>
+    <span class="footer-dot" aria-hidden="true">·</span>
     <a
       href={DOUBAN_PROFILE_URL}
       target="_blank"
       rel="noopener noreferrer"
     >
-      DOUBAN <ArrowUpRight size={12} stroke-width={1.7} aria-hidden="true" />
+      Douban <ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
     </a>
   </div>
   <div class="site-footer-right">
-    <span class="footer-human-note">ZERO GENERATIVE AI INTERVENTION</span>
+    <span class="footer-clock" data-bj-clock>Beijing · UTC+8</span>
   </div>
 </footer>
+
+<script>
+  function initFooterClock() {
+    const el = document.querySelector<HTMLElement>("[data-bj-clock]");
+    if (!el) return;
+
+    const render = () => {
+      const formatted = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Shanghai",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).format(new Date());
+      el.textContent = `Beijing · ${formatted}`;
+    };
+
+    render();
+    const win = window as Window & { __cyberClockTimer?: number };
+    if (win.__cyberClockTimer) window.clearInterval(win.__cyberClockTimer);
+    win.__cyberClockTimer = window.setInterval(render, 1000);
+  }
+
+  document.addEventListener("astro:page-load", initFooterClock);
+  initFooterClock();
+</script>

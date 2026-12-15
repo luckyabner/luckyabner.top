@@ -11,43 +11,41 @@ const { data } = Astro.props;
 const items = data?.items.slice(0, 4) ?? [];
 ---
 
-<section class="zone zone-douban" aria-labelledby="douban-log-title" data-douban-feed>
-	<div class="zone-header">
-		<div class="zone-title-wrap">
-			<span class="zone-index">03</span>
-			<span class="zone-slash" aria-hidden="true">//</span>
-			<h2 id="douban-log-title" class="zone-title">DOUBAN</h2>
-			<span class="zone-sub-tag">近期书影音</span>
+<section class="glass-panel douban-panel" aria-labelledby="douban-log-title" data-douban-feed>
+	<div class="panel-header">
+		<div class="panel-heading-group">
+			<h2 id="douban-log-title" class="editorial-heading">Cinema &amp; Reading</h2>
+			<span class="heading-sub">豆瓣近期标记</span>
 		</div>
 		<a
 			href={DOUBAN_PROFILE_URL}
 			target="_blank"
 			rel="noopener noreferrer"
-			class="zone-action-link"
+			class="panel-link"
 		>
-			PROFILE
-			<ArrowUpRight size={12} stroke-width={1.75} aria-hidden="true" />
+			Douban
+			<ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
 		</a>
 	</div>
 
-	<ol class="douban-grid" data-douban-list>
+	<ol class="douban-shelf" data-douban-list>
 		{
 			items.length > 0 ? (
 				items.map((item) => (
-					<li class="douban-entry">
+					<li class="douban-item">
 						<a
 							href={item.link}
 							target="_blank"
 							rel="noopener noreferrer"
-							class="douban-card-link"
+							class="douban-card"
 						>
 							<div class="douban-poster">
 								{item.posterUrl ? (
 									<img
 										src={item.posterUrl}
 										alt={item.title}
-										width="44"
-										height="62"
+										width="54"
+										height="76"
 										loading="lazy"
 										decoding="async"
 									/>
@@ -57,29 +55,29 @@ const items = data?.items.slice(0, 4) ?? [];
 									</span>
 								)}
 							</div>
-							<div class="douban-body">
-								<div class="douban-top-row">
-									<span class="douban-action-pill">{item.action}</span>
-									<h3 class="douban-item-title">{item.title}</h3>
+							<div class="douban-copy">
+								<div class="douban-title-line">
+									<h3 class="douban-title">{item.title}</h3>
+									<span class="douban-badge">{item.action}</span>
 								</div>
-								<div class="douban-meta-row">
+								<div class="douban-meta">
 									{item.rating && (
 										<span class="douban-stars" aria-label={`评分 ${item.rating} / 5`}>
 											{"★".repeat(item.rating)}
-											<span class="douban-stars-dim">
+											<span class="douban-stars-off">
 												{"★".repeat(5 - item.rating)}
 											</span>
 										</span>
 									)}
 									<span class="douban-date">{item.date.slice(5)}</span>
 								</div>
-								{item.comment && <p class="douban-comment">{item.comment}</p>}
+								{item.comment && <p class="douban-note">{item.comment}</p>}
 							</div>
 						</a>
 					</li>
 				))
 			) : (
-				<li class="douban-empty">暂无豆瓣动态，稍后自动同步。</li>
+				<li class="panel-empty">暂无豆瓣动态，稍后自动同步。</li>
 			)
 		}
 	</ol>
@@ -120,16 +118,16 @@ const items = data?.items.slice(0, 4) ?? [];
 							comment?: string;
 						}) => {
 							const posterHtml = item.posterUrl
-								? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" width="44" height="62" loading="lazy" decoding="async" />`
+								? `<img src="${escapeHtml(item.posterUrl)}" alt="${escapeHtml(item.title)}" width="54" height="76" loading="lazy" decoding="async" />`
 								: `<span class="douban-poster-fallback" aria-hidden="true">${escapeHtml(item.action)}</span>`;
 							const starsHtml = item.rating
-								? `<span class="douban-stars" aria-label="评分 ${item.rating} / 5">${"★".repeat(item.rating)}<span class="douban-stars-dim">${"★".repeat(5 - item.rating)}</span></span>`
+								? `<span class="douban-stars" aria-label="评分 ${item.rating} / 5">${"★".repeat(item.rating)}<span class="douban-stars-off">${"★".repeat(5 - item.rating)}</span></span>`
 								: "";
 							const commentHtml = item.comment
-								? `<p class="douban-comment">${escapeHtml(item.comment)}</p>`
+								? `<p class="douban-note">${escapeHtml(item.comment)}</p>`
 								: "";
 
-							return `<li class="douban-entry"><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="douban-card-link"><div class="douban-poster">${posterHtml}</div><div class="douban-body"><div class="douban-top-row"><span class="douban-action-pill">${escapeHtml(item.action)}</span><h3 class="douban-item-title">${escapeHtml(item.title)}</h3></div><div class="douban-meta-row">${starsHtml}<span class="douban-date">${escapeHtml(item.date.slice(5))}</span></div>${commentHtml}</div></a></li>`;
+							return `<li class="douban-item"><a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="douban-card"><div class="douban-poster">${posterHtml}</div><div class="douban-copy"><div class="douban-title-line"><h3 class="douban-title">${escapeHtml(item.title)}</h3><span class="douban-badge">${escapeHtml(item.action)}</span></div><div class="douban-meta">${starsHtml}<span class="douban-date">${escapeHtml(item.date.slice(5))}</span></div>${commentHtml}</div></a></li>`;
 						},
 					)
 					.join("");

@@ -25,166 +25,91 @@ const allPhotos = (catalog.photos as Photo[])
 	.filter((photo) => photo.published)
 	.sort((a, b) => b.takenAt.localeCompare(a.takenAt) || a.id.localeCompare(b.id));
 
-const contactSheetPhotos = allPhotos.slice(0, 5);
+const heroPhotos = allPhotos.slice(0, 5);
 ---
 
 <Layout title={SITE_TITLE} description={SITE_DESCRIPTION} image="/og/og.png">
 	<h1 class="sr-only">{SITE_TITLE}</h1>
 
-	<div class="cyber-sheet">
-		<!-- Registration crosshairs -->
-		<span class="sheet-mark mark-tl" aria-hidden="true">+</span>
-		<span class="sheet-mark mark-tr" aria-hidden="true">+</span>
-		<span class="sheet-mark mark-bl" aria-hidden="true">+</span>
-		<span class="sheet-mark mark-br" aria-hidden="true">+</span>
-
-		<!-- Top Telemetry Rail -->
-		<div class="telemetry-rail" lang="en">
-			<div class="telemetry-left">
-				<span class="signal-dot is-live" aria-hidden="true"></span>
-				<span class="telemetry-tag">ONLINE</span>
-				<span class="telemetry-div" aria-hidden="true">/</span>
-				<span class="telemetry-clock" data-bj-clock>UTC+8</span>
-			</div>
-			<div class="telemetry-right">
-				<span>HUMAN ARCHIVE</span>
-				<span class="telemetry-div" aria-hidden="true">/</span>
-				<span class="telemetry-accent">0% GEN-AI</span>
-			</div>
-		</div>
-
-		<!-- Row 1: Compact GitHub Commit Matrix (8 cols) + Listening Deck (4 cols) -->
-		<div class="sheet-row-split sheet-row-top">
-			<div class="sheet-col-main">
-				<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
-			</div>
-			<div class="sheet-col-side">
-				<MusicWidget feed={cyberHomeFeeds.music} />
-			</div>
-		</div>
-
-		<!-- Row 2: Douban 2x2 Log (8 cols) + Zero Gen-AI Seal (4 cols) -->
-		<div class="sheet-row-split sheet-row-mid">
-			<div class="sheet-col-main">
-				<DoubanWidget data={doubanData} />
-			</div>
-			<div class="sheet-col-side">
-				<section class="zone zone-seal" aria-label="Zero Generative AI Intervention">
-					<div class="zone-header">
-						<div class="zone-title-wrap">
-							<span class="zone-index">SEAL</span>
-							<span class="zone-slash" aria-hidden="true">//</span>
-							<h2 class="zone-title">NO GEN-AI</h2>
-						</div>
-						<span class="seal-edition">HUMAN MADE</span>
-					</div>
-
-					<div class="seal-stage">
-						<figure class="seal-figure">
-							<img
-								src="/zero-generative-ai.png"
-								width="640"
-								height="463"
-								alt="Zero Generative AI Intervention"
-								title="Zero Generative AI Intervention — 本站内容均为本人独立思考与记录，无生成式 AI 参与"
-								loading="lazy"
-								decoding="async"
-							/>
-						</figure>
-						<p class="seal-caption">
-							真实记录与独立思考，无生成式 AI 参与。
-						</p>
-					</div>
-				</section>
-			</div>
-		</div>
-
-		<!-- Row 3: Compact 5-Frame Photographs Filmstrip (12 cols) -->
+	<div class="gallery-home">
+		<!-- 1. Hero Photography Showcase (Asymmetric Museum Mosaic) -->
 		{
-			contactSheetPhotos.length > 0 && (
-				<section class="zone zone-gallery" aria-labelledby="contact-sheet-title">
-					<div class="zone-header">
-						<div class="zone-title-wrap">
-							<span class="zone-index">04</span>
-							<span class="zone-slash" aria-hidden="true">//</span>
-							<h2 id="contact-sheet-title" class="zone-title">PHOTOGRAPHS</h2>
-							<span class="zone-sub-tag">FILMSTRIP</span>
+			heroPhotos.length > 0 && (
+				<section class="gallery-hero" aria-labelledby="hero-photos-title">
+					<div class="section-bar">
+						<div class="panel-heading-group">
+							<h2 id="hero-photos-title" class="editorial-heading">Photographs</h2>
+							<span class="heading-sub">光影与足迹</span>
 						</div>
-						<a href="/photos/" class="zone-cta-button">
-							ALL {allPhotos.length} FRAMES &amp; MAP
-							<ArrowUpRight size={12} stroke-width={1.8} aria-hidden="true" />
+						<a href="/photos/" class="gallery-pill-link">
+							All {allPhotos.length} &amp; map
+							<ArrowUpRight size={13} stroke-width={1.6} aria-hidden="true" />
 						</a>
 					</div>
 
-					<ol class="filmstrip-grid" aria-label="Selected photographs">
-						{contactSheetPhotos.map((photo, index) => {
-							const frameNo = String(index + 1).padStart(2, "0");
-
-							return (
-								<li class="film-frame">
-									<a
-										href="/photos/"
-										class="film-frame-link"
-										aria-label={photo.location?.name || photo.title || photo.alt}
-									>
-										<div
-											class="film-frame-media"
-											style={{ "--photo-color": photo.placeholder }}
-										>
-											<img
-												src={photo.thumbnails[0].src}
-												width={photo.thumbnails[0].width}
-												height={photo.thumbnails[0].height}
-												alt={photo.alt}
-												loading={index < 2 ? "eager" : "lazy"}
-												decoding="async"
-											/>
-											<span class="film-frame-badge" aria-hidden="true">
-												{frameNo}
-											</span>
-										</div>
-										<div class="film-frame-meta">
-											<span class="film-frame-loc">
-												{photo.location?.name ?? photo.takenAt.slice(0, 10)}
-											</span>
-											<span class="film-frame-date">
-												{photo.takenAt.slice(2, 10).replace(/-/g, ".")}
-											</span>
-										</div>
-									</a>
-								</li>
-							);
-						})}
+					<ol class="gallery-mosaic" aria-label="Featured photographs">
+						{heroPhotos.map((photo, index) => (
+							<li class:list={["mosaic-cell", { "is-hero": index === 0 }]}>
+								<a
+									href="/photos/"
+									class="mosaic-link"
+									style={{ "--photo-color": photo.placeholder }}
+									aria-label={photo.location?.name || photo.title || photo.alt}
+								>
+									<img
+										src={photo.thumbnails[0].src}
+										width={photo.thumbnails[0].width}
+										height={photo.thumbnails[0].height}
+										alt={photo.alt}
+										loading={index < 3 ? "eager" : "lazy"}
+										decoding="async"
+									/>
+									<span class="mosaic-caption">
+										{photo.location?.name && (
+											<span class="mosaic-loc">{photo.location.name}</span>
+										)}
+										<span class="mosaic-date">
+											{photo.takenAt.slice(0, 10).replace(/-/g, ".")}
+										</span>
+									</span>
+								</a>
+							</li>
+						))}
 					</ol>
 				</section>
 			)
 		}
+
+		<!-- 2. Living Stream: Douban Cinema Shelf (8 cols) + Listening & Zero-AI Plate (4 cols) -->
+		<div class="living-grid">
+			<div class="living-primary">
+				<DoubanWidget data={doubanData} />
+			</div>
+
+			<div class="living-aside">
+				<MusicWidget feed={cyberHomeFeeds.music} />
+
+				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
+					<figure class="seal-mount">
+						<img
+							src="/zero-generative-ai.png"
+							width="640"
+							height="463"
+							alt="Zero Generative AI Intervention"
+							title="Zero Generative AI Intervention — 本站内容均为本人独立思考与记录，无生成式 AI 参与"
+							loading="lazy"
+							decoding="async"
+						/>
+					</figure>
+					<div class="seal-copy">
+						<p class="seal-title">Human-crafted</p>
+						<p class="seal-desc">此间影像与记录，无生成式 AI 参与。</p>
+					</div>
+				</section>
+			</div>
+		</div>
+
+		<!-- 3. Full-Width Harmonious GitHub Emerald Commit Ribbon -->
+		<GitHubCalendar data={githubData} username={GITHUB_USERNAME} />
 	</div>
 </Layout>
-
-<script>
-	function initBeijingClock() {
-		const el = document.querySelector<HTMLElement>("[data-bj-clock]");
-		if (!el) return;
-
-		const render = () => {
-			const now = new Date();
-			const formatted = new Intl.DateTimeFormat("en-GB", {
-				timeZone: "Asia/Shanghai",
-				hour: "2-digit",
-				minute: "2-digit",
-				second: "2-digit",
-				hour12: false,
-			}).format(now);
-			el.textContent = `BEIJING ${formatted} UTC+8`;
-		};
-
-		render();
-		const win = window as Window & { __cyberClockTimer?: number };
-		if (win.__cyberClockTimer) window.clearInterval(win.__cyberClockTimer);
-		win.__cyberClockTimer = window.setInterval(render, 1000);
-	}
-
-	document.addEventListener("astro:page-load", initBeijingClock);
-	initBeijingClock();
-</script>

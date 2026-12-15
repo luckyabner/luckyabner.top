@@ -42,7 +42,7 @@ const imageURL = new URL(image, Astro.url);
   content="width=device-width,initial-scale=1,viewport-fit=cover"
 />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#ece8e0" />
+<meta name="theme-color" content="#faf8f5" />
 
 <script is:inline>
   (() => {
@@ -61,7 +61,7 @@ const imageURL = new URL(image, Astro.url);
 
     const themeColor = document.querySelector('meta[name="theme-color"]');
     if (themeColor) {
-      themeColor.setAttribute("content", isDark ? "#0a0a09" : "#ece8e0");
+      themeColor.setAttribute("content", isDark ? "#0b0b0d" : "#faf8f5");
     }
   })();
 </script>

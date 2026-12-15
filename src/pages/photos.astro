@@ -116,9 +116,7 @@ const locatedCount = photos.filter((photo) => photo.location).length;
   }
 
   .photos-page {
-    padding: 1.5rem;
-    border: 1px solid var(--line-strong);
-    background: var(--background);
+    padding-block: 0.25rem 2rem;
   }
 
   .photos-heading {
@@ -127,44 +125,43 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--line);
+    margin-bottom: 1.25rem;
   }
 
   .photos-heading h1 {
     margin: 0;
     color: var(--text);
-    font-family: var(--font-mono);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    line-height: 1.2;
-    text-transform: uppercase;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 1.45rem + 0.9vw, 2.15rem);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
 
   .photos-view-toggle {
     display: inline-flex;
-    min-height: 2.35rem;
+    min-height: 2.25rem;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.35rem 0.85rem;
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--subtext);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--glass-border);
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
     line-height: 1.4;
-    text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
+    box-shadow: var(--glass-shadow);
     -webkit-tap-highlight-color: transparent;
     transition:
-      color 160ms var(--ease-out-quart),
-      border-color 160ms var(--ease-out-quart),
-      background-color 160ms var(--ease-out-quart);
+      color 180ms var(--ease-out-quart),
+      border-color 180ms var(--ease-out-quart),
+      background-color 180ms var(--ease-out-quart);
   }
 
   .photos-controls {
@@ -225,8 +222,10 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     z-index: 0;
     height: clamp(22rem, 72vh, 48rem);
     overflow: hidden;
-    border: 1px solid var(--line-strong);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.25rem;
     background: var(--surface);
+    box-shadow: var(--glass-shadow);
     font: inherit;
   }
 
@@ -346,10 +345,11 @@ const locatedCount = photos.filter((photo) => photo.location).length;
     display: grid;
     aspect-ratio: 1;
     overflow: hidden;
-    border: 1px solid var(--line);
+    border-radius: 0.875rem;
     background: var(--photo-color, var(--surface));
     color: var(--text);
     text-decoration: none;
+    box-shadow: var(--photo-shadow);
   }
 
   .photo-link img {

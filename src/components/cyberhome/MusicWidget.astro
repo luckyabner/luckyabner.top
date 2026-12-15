@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight, Disc3 } from "@lucide/astro";
+import { ArrowUpRight, Music } from "@lucide/astro";
 import type { CyberHomeFeeds } from "../../lib/cyberhome";
 
 interface Props {
@@ -10,22 +10,14 @@ const { feed } = Astro.props;
 const track = feed.recentTrack;
 ---
 
-<section class="zone zone-audio" aria-labelledby="audio-deck-title">
-	<div class="zone-header">
-		<div class="zone-title-wrap">
-			<span class="zone-index">02</span>
-			<span class="zone-slash" aria-hidden="true">//</span>
-			<h2 id="audio-deck-title" class="zone-title">LISTENING</h2>
+<section class="glass-panel listening-panel" aria-labelledby="listening-title">
+	<div class="panel-header">
+		<div class="panel-heading-group">
+			<h2 id="listening-title" class="editorial-heading">Listening</h2>
 		</div>
-		<span class="audio-status-chip">
-			<span
-				class:list={[
-					"signal-dot",
-					track?.nowPlaying ? "is-live" : "is-standby",
-				]}
-				aria-hidden="true"
-			></span>
-			{track?.nowPlaying ? "ON AIR" : "STANDBY"}
+		<span class:list={["live-pill", track?.nowPlaying ? "is-live" : "is-idle"]}>
+			<span class="live-dot" aria-hidden="true"></span>
+			{track?.nowPlaying ? "Playing" : "Standby"}
 		</span>
 	</div>
 
@@ -35,44 +27,42 @@ const track = feed.recentTrack;
 				href={track.url ?? "#"}
 				target={track.url ? "_blank" : undefined}
 				rel={track.url ? "noopener noreferrer" : undefined}
-				class="audio-deck-body"
+				class="vinyl-player"
 			>
-				<div class="audio-disc-bay">
-					{track.coverUrl ? (
-						<img src={track.coverUrl} alt={track.album ?? track.title} loading="lazy" />
-					) : (
-						<Disc3 size={22} stroke-width={1.5} aria-hidden="true" />
-					)}
+				<div class="vinyl-sleeve-stack">
+					<span class:list={["vinyl-disc", { "is-spinning": track.nowPlaying }]} aria-hidden="true">
+						<span class="vinyl-label"></span>
+					</span>
+					<div class="vinyl-sleeve">
+						{track.coverUrl ? (
+							<img src={track.coverUrl} alt={track.album ?? track.title} loading="lazy" />
+						) : (
+							<Music size={18} stroke-width={1.6} aria-hidden="true" />
+						)}
+					</div>
 				</div>
-				<div class="audio-readout">
-					<p class="audio-track-title">{track.title}</p>
-					<p class="audio-track-sub">
+				<div class="vinyl-info">
+					<p class="vinyl-title">{track.title}</p>
+					<p class="vinyl-artist">
 						{track.artist}
 						{track.album && <span> · {track.album}</span>}
 					</p>
 				</div>
-				{track.url && <ArrowUpRight size={13} stroke-width={1.7} class="audio-arrow" aria-hidden="true" />}
+				{track.url && <ArrowUpRight size={14} stroke-width={1.6} class="vinyl-arrow" aria-hidden="true" />}
 			</a>
 		) : (
-			<div class="audio-deck-body is-standby">
-				<div class="audio-disc-bay" aria-hidden="true">
-					<div class="vinyl-ring">
-						<Disc3 size={20} stroke-width={1.5} />
+			<div class="vinyl-player is-idle">
+				<div class="vinyl-sleeve-stack" aria-hidden="true">
+					<span class="vinyl-disc">
+						<span class="vinyl-label"></span>
+					</span>
+					<div class="vinyl-sleeve">
+						<Music size={18} stroke-width={1.5} />
 					</div>
 				</div>
-				<div class="audio-readout">
-					<p class="audio-track-title">最近听的音乐</p>
-					<p class="audio-track-sub">Last.fm / Apple Music</p>
-					<div class="audio-vu-meter" aria-hidden="true">
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-					</div>
+				<div class="vinyl-info">
+					<p class="vinyl-title">最近听的音乐</p>
+					<p class="vinyl-artist">{feed.providerLabel}</p>
 				</div>
 			</div>
 		)

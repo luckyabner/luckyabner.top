@@ -12,34 +12,32 @@ const profileUrl = `https://github.com/${username}`;
 ---
 
 <section
-	class="zone zone-console"
+	class="glass-panel commit-ribbon"
 	aria-labelledby="github-calendar-title"
 	data-github-console
 >
-	<div class="console-top">
-		<div class="zone-title-wrap">
-			<span class="zone-index">01</span>
-			<span class="zone-slash" aria-hidden="true">//</span>
-			<h2 id="github-calendar-title" class="zone-title">GITHUB</h2>
+	<div class="panel-header">
+		<div class="panel-heading-group">
+			<h2 id="github-calendar-title" class="editorial-heading">Commits</h2>
 			<a
 				href={profileUrl}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="console-handle"
+				class="subtle-handle"
 			>
 				@{username}
-				<ArrowUpRight size={11} stroke-width={1.75} aria-hidden="true" />
+				<ArrowUpRight size={12} stroke-width={1.6} aria-hidden="true" />
 			</a>
-			<span class="console-inline-total" data-gh-total>
-				{data ? `${data.totalContributions.toLocaleString("en-US")} / yr` : "—"}
+			<span class="commit-total-pill" data-gh-total>
+				{data ? `${data.totalContributions.toLocaleString("en-US")} in the last year` : "—"}
 			</span>
 		</div>
 
-		<div class="console-top-right">
-			<span class="console-readout" data-gh-readout>
-				{data ? `${data.currentStreak}d streak · ${data.activeDays} active` : "—"}
+		<div class="commit-header-right">
+			<span class="commit-readout" data-gh-readout>
+				{data ? `${data.currentStreak}d streak · ${data.activeDays} active days` : "—"}
 			</span>
-			<div class="console-legend" aria-hidden="true">
+			<div class="commit-legend" aria-hidden="true">
 				<span class="gh-cell" data-level="0"></span>
 				<span class="gh-cell" data-level="1"></span>
 				<span class="gh-cell" data-level="2"></span>
@@ -86,7 +84,7 @@ const profileUrl = `https://github.com/${username}`;
 					</div>
 				</div>
 			) : (
-				<p class="console-empty">Unable to load GitHub contribution calendar.</p>
+				<p class="panel-empty">Unable to load GitHub contribution calendar.</p>
 			)
 		}
 	</div>
@@ -123,9 +121,9 @@ const profileUrl = `https://github.com/${username}`;
 
 				const totalEl = root.querySelector<HTMLElement>("[data-gh-total]");
 				if (totalEl) {
-					totalEl.textContent = `${Number(fresh.totalContributions).toLocaleString("en-US")} / yr`;
+					totalEl.textContent = `${Number(fresh.totalContributions).toLocaleString("en-US")} in the last year`;
 				}
-				defaultReadout = `${fresh.currentStreak}d streak · ${fresh.activeDays} active`;
+				defaultReadout = `${fresh.currentStreak}d streak · ${fresh.activeDays} active days`;
 				if (readout) readout.textContent = defaultReadout;
 
 				const wrap = root.querySelector<HTMLElement>("[data-gh-matrix-wrap]");
