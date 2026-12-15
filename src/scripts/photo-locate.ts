@@ -26,7 +26,8 @@ const key = (location: { lat: number; lng: number }) => `${location.lat},${locat
 
 async function initialize() {
   const root = document.querySelector<HTMLElement>("[data-locate]");
-  if (!root) return;
+  if (!root || root.dataset.initialized === "true") return;
+  root.dataset.initialized = "true";
   const $ = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const list = $<HTMLUListElement>("[data-locate-list]");
   const progress = $<HTMLElement>("[data-locate-progress]");
@@ -465,4 +466,7 @@ async function initialize() {
   }
 }
 
+document.addEventListener("astro:page-load", () => {
+  void initialize();
+});
 void initialize();

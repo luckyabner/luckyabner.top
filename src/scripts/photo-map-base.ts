@@ -1,6 +1,4 @@
 import L from "leaflet";
-// Loaded on demand: a plain CSS import would be hoisted into the page head.
-import leafletStylesheet from "leaflet/dist/leaflet.css?url";
 
 // CARTO basemaps need a (free, non-commercial) key since September 2026.
 // Without one the tiles still load, but carry an "API key required" watermark.
@@ -15,18 +13,12 @@ const isDark = () => document.documentElement.classList.contains("dark");
 let stylesheet: Promise<void> | undefined;
 
 export function loadMapStyles() {
-  stylesheet ??= new Promise<void>((resolve, reject) => {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = leafletStylesheet;
-    link.onload = () => resolve();
-    link.onerror = () => {
-      link.remove();
+  stylesheet ??= import("leaflet/dist/leaflet.css")
+    .then(() => undefined)
+    .catch((error) => {
       stylesheet = undefined;
-      reject(new Error("Map styles could not load."));
-    };
-    document.head.append(link);
-  });
+      throw error;
+    });
   return stylesheet;
 }
 
