@@ -11,14 +11,19 @@ import {
 } from "../consts";
 import catalog from "../data/photos.json";
 import Layout from "../layouts/Layout.astro";
-import { cyberHomeFeeds } from "../lib/cyberhome";
+import {
+	fetchAppleMusicRecent,
+	resolveAppleMusicCredentials,
+} from "../lib/apple-music";
 import { fetchDoubanFeed } from "../lib/douban";
 import { fetchGitHubCalendar } from "../lib/github";
 import type { Photo } from "../lib/photos";
 
-const [githubData, doubanData] = await Promise.all([
+const runtimeEnv = Astro.locals.runtime?.env as Record<string, unknown> | undefined;
+const [githubData, doubanData, musicData] = await Promise.all([
 	fetchGitHubCalendar(GITHUB_USERNAME),
 	fetchDoubanFeed(DOUBAN_USER_ID),
+	fetchAppleMusicRecent(resolveAppleMusicCredentials(runtimeEnv)),
 ]);
 
 const allPhotos = (catalog.photos as Photo[])
@@ -42,7 +47,7 @@ const heroPhotos = allPhotos.slice(0, 5);
 			</div>
 
 			<div class="living-aside">
-				<MusicWidget feed={cyberHomeFeeds.music} />
+				<MusicWidget data={musicData} />
 
 				<section class="glass-panel seal-panel" aria-label="Zero Generative AI Intervention">
 					<figure class="seal-mount">

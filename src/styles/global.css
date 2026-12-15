@@ -747,6 +747,46 @@ button:focus-visible {
 .vinyl-info {
 	min-width: 0;
 	flex: 1;
+	color: inherit;
+	text-decoration: none;
+}
+
+.vinyl-info:hover .vinyl-title {
+	color: var(--accent);
+}
+
+.vinyl-preview-btn {
+	display: inline-grid;
+	width: 2rem;
+	height: 2rem;
+	flex: none;
+	place-items: center;
+	border: 1px solid var(--glass-border);
+	border-radius: 999px;
+	background: var(--glass-strong);
+	color: var(--text);
+	cursor: pointer;
+}
+
+.vinyl-preview-btn:hover {
+	border-color: var(--glass-border-hover);
+	transform: scale(1.06);
+}
+
+.vinyl-preview-btn .icon-pause {
+	display: none;
+}
+
+.vinyl-preview-btn[data-playing="true"] .icon-play {
+	display: none;
+}
+
+.vinyl-preview-btn[data-playing="true"] .icon-pause {
+	display: block;
+}
+
+.live-pill.is-ready .live-dot {
+	background: var(--accent);
 }
 
 .vinyl-title {

@@ -1,0 +1,111 @@
+---
+import { SITE_TITLE } from "../consts";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+	title={`Apple Music Auth — ${SITE_TITLE} (dev)`}
+	description="Development-only Apple Music MusicKit authorization helper."
+>
+	<section class="glass-panel music-auth-panel" data-music-auth>
+		<h1 class="editorial-heading">Apple Music Authorization</h1>
+		<p class="music-auth-copy">
+			Click below to authorize your Apple Music account via MusicKit JS. The returned
+			<code>Music-User-Token</code> will be saved to your local <code>.env</code>.
+		</p>
+		<div class="music-auth-actions">
+			<button type="button" class="gallery-pill-link" data-music-authorize>
+				Sign in with Apple Music
+			</button>
+			<span class="music-auth-status" data-music-auth-status role="status"></span>
+		</div>
+	</section>
+</Layout>
+
+<script is:inline src="https://js-cdn.music.apple.com/musickit/v3/musickit.js" async></script>
+<script>
+	function initMusicAuth() {
+		const root = document.querySelector<HTMLElement>("[data-music-auth]");
+		if (!root || root.dataset.bound === "true") return;
+		root.dataset.bound = "true";
+
+		const button = root.querySelector<HTMLButtonElement>("[data-music-authorize]");
+		const status = root.querySelector<HTMLElement>("[data-music-auth-status]");
+		if (!button || !status) return;
+
+		button.addEventListener("click", async () => {
+			button.disabled = true;
+			status.textContent = "Fetching developer token…";
+			try {
+				const devRes = await fetch("/__music/dev-token");
+				const devBody = (await devRes.json()) as {
+					developerToken?: string;
+					error?: string;
+				};
+				if (!devRes.ok || !devBody.developerToken) {
+					throw new Error(devBody.error || "Failed to generate developer token");
+				}
+
+				const MusicKit = (window as unknown as { MusicKit?: { configure: (cfg: Record<string, unknown>) => Promise<{ authorize: () => Promise<string> }> } }).MusicKit;
+				if (!MusicKit) {
+					throw new Error("MusicKit JS not loaded yet — wait a second and retry.");
+				}
+
+				status.textContent = "Waiting for Apple Music sign-in…";
+				const music = await MusicKit.configure({
+					developerToken: devBody.developerToken,
+					app: { name: "Abner's CyberHome", build: "1.0.0" },
+				});
+				const userToken = await music.authorize();
+
+				status.textContent = "Saving token to .env…";
+				const saveRes = await fetch("/__music/token", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ userToken }),
+				});
+				const saveBody = (await saveRes.json()) as { ok?: boolean; error?: string };
+				if (!saveRes.ok || !saveBody.ok) {
+					throw new Error(saveBody.error || "Failed to save token");
+				}
+
+				status.textContent = "Saved! Restart dev server or return to Home to see your recent track.";
+			} catch (error) {
+				status.textContent = `Error: ${(error as Error).message}`;
+			} finally {
+				button.disabled = false;
+			}
+		});
+	}
+
+	document.addEventListener("astro:page-load", initMusicAuth);
+	initMusicAuth();
+</script>
+
+<style>
+	.music-auth-panel {
+		max-width: 36rem;
+		margin: 3rem auto;
+		padding: 2rem;
+	}
+
+	.music-auth-copy {
+		margin: 0.75rem 0 0;
+		color: var(--text-secondary);
+		font-size: 0.9rem;
+		line-height: 1.65;
+	}
+
+	.music-auth-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.85rem;
+		margin-top: 1.5rem;
+	}
+
+	.music-auth-status {
+		color: var(--subtext);
+		font-size: 0.8125rem;
+	}
+</style>
