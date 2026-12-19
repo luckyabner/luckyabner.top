@@ -1,0 +1,189 @@
+---
+import { ArrowUpRight, Images } from "@lucide/astro";
+import { SITE_TITLE } from "../consts";
+import Layout from "../layouts/Layout.astro";
+
+const store = "https://apps.apple.com/app/capla-ai-%E6%97%A5%E7%A8%8B%E5%8A%A9%E6%89%8B/id6838585523";
+const screenshots = [
+  ["capture", "Pick events and tasks from a screenshot of a conversation."],
+  ["shifts", "Import your shifts from a photo of the team schedule."],
+  ["widgets", "See upcoming plans on your Home Screen."],
+  ["voice", "Speak to plan your day."],
+  ["planning", "Fit a run, photo sorting and piano practice around existing events."],
+  ["calendar", "Review calendar events and reminders together."],
+  ["countdown", "Keep track of birthdays, anniversaries and trips."],
+  ["privacy", "Review how Capla handles your data."],
+];
+---
+<Layout title={`Projects — ${SITE_TITLE}`} description="Projects by Abner, including Capla, an AI calendar and task planner for iPhone and iPad.">
+  <h1 class="flex items-center min-h-11 mt-1 mb-5 font-serif text-[clamp(1.75rem,1.45rem+0.9vw,2.15rem)] tracking-[-.02em] leading-[1.15]">Projects</h1>
+
+  <article class="glass-panel capla" aria-labelledby="capla-title">
+    <div class="project-copy">
+      <div class="identity">
+        <div class="app-icon">
+          <img src="/projects/capla/icon.svg" width="80" height="80" alt="" class="dark:hidden" />
+          <img src="/projects/capla/icon-dark.svg" width="80" height="80" alt="" class="hidden dark:block" />
+        </div>
+        <div>
+          <h2 id="capla-title">Capla</h2>
+          <p class="tagline">AI Calendar &amp; Tasks</p>
+        </div>
+      </div>
+      <p class="summary">Turn a screenshot into a calendar event or ask Capla to find time for a run. You choose what gets saved to Apple Calendar and Reminders.</p>
+      <div class="actions">
+        <a href={store} target="_blank" rel="noopener noreferrer" class="store-link">
+          <span><span class="store-prefix">View on the </span>App Store</span>
+          <ArrowUpRight size={17} aria-hidden="true" />
+        </a>
+        <span>iPhone &amp; iPad</span>
+      </div>
+    </div>
+
+    <div class="screens" data-capla-gallery>
+      <div class="phones" aria-hidden="true">
+        <div class="phone calendar"><img src="/projects/capla/calendar.jpg" alt="" width="718" height="1560" /></div>
+        <div class="phone planning"><img src="/projects/capla/planning.jpg" alt="" width="718" height="1560" /></div>
+      </div>
+      {screenshots.map(([file, caption], i) => (
+        <a href={`/projects/capla/${file}.jpg`} data-pswp-width="718" data-pswp-height="1560"
+          data-photo-title={caption} hidden={i !== 0} aria-label={i === 0 ? `View ${screenshots.length} Capla screenshots` : caption}>
+          {i === 0 && <span class="gallery-pill-link"><Images size={15} aria-hidden="true" /> {screenshots.length} screenshots</span>}
+        </a>
+      ))}
+    </div>
+  </article>
+</Layout>
+
+<script>
+  import { onGallery } from "../scripts/photo-lightbox";
+  onGallery("[data-capla-gallery]");
+</script>
+
+<style>
+  .capla {
+    display: grid;
+    grid-template-columns: 45% 55%;
+    overflow: hidden;
+    padding: 0;
+  }
+  .project-copy {
+    align-self: center;
+    padding: clamp(2.6rem, 5.5vw, 4.8rem) 0 clamp(2.6rem, 5.5vw, 4.8rem) clamp(2rem, 5vw, 4.5rem);
+  }
+  .app-icon {
+    width: clamp(4rem, 6.4vw, 5rem);
+    border-radius: 23%;
+    overflow: hidden;
+    box-shadow: 0 1px 3px #27130a14, 0 9px 20px -6px #27130a26;
+    outline: 1px solid var(--glass-border);
+  }
+  h2 {
+    margin-top: 2rem;
+    font: 450 clamp(3.6rem, 6vw, 5rem)/1 var(--font-serif);
+    letter-spacing: -.055em;
+  }
+  .tagline {
+    font-size: clamp(1.125rem, 1.7vw, 1.4rem);
+    letter-spacing: -.035em;
+    font-weight: 500;
+  }
+  .summary {
+    max-width: 24rem;
+    margin-top: 1rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    text-wrap: pretty;
+  }
+  .actions {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2rem;
+    color: var(--text-secondary);
+    font-size: .8125rem;
+  }
+  .store-link {
+    display: inline-flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .86rem 1.2rem;
+    border-radius: 2rem;
+    background: var(--text);
+    color: var(--surface);
+    font-size: .875rem;
+    font-weight: 550;
+  }
+  .store-link:hover { transform: translateY(-2px); box-shadow: var(--photo-shadow); }
+  @container (max-width: 20rem) {
+    .store-prefix { display: none; }
+  }
+  .screens {
+    position: relative;
+    container-type: inline-size;
+    isolation: isolate;
+    background: radial-gradient(ellipse at 66% 72%, #ef644c52, transparent 72%);
+  }
+  .screens::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(var(--border-hover) .8px, transparent 1px) center / 16px 16px;
+    mask-image: radial-gradient(ellipse at 65% 48%, #000 20%, transparent 77%);
+  }
+  .phones {
+    position: absolute;
+    width: 100%;
+    aspect-ratio: 1;
+    top: max(12%, 100% - 83cqw);
+  }
+  /* Frame the two devices within the original, uncropped App Store slides. */
+  .phone {
+    position: absolute;
+    width: 46%;
+    height: 98%;
+    overflow: hidden;
+    border-radius: 17% / 8%;
+    background: #171616;
+    box-shadow: 0 3px 5px #18090440, 0 20px 45px -12px #39190654;
+  }
+  .phone img { width: 123%; max-width: none; margin-left: -11.5%; }
+  .planning { left: 9%; transform: rotate(-7deg); }
+  .planning img { margin-top: -64.2%; }
+  .calendar { left: 46%; top: 9%; transform: rotate(8deg); }
+  .calendar img { margin-top: -77%; }
+  .screens a:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: end;
+    justify-content: end;
+    padding: 1.4rem;
+    cursor: zoom-in;
+  }
+  .screens a:focus-visible { outline-offset: -5px; border-radius: 1.25rem; }
+  .gallery-pill-link { gap: .5rem; min-height: 2.5rem; background: var(--glass-strong); color: var(--text); }
+  @media (prefers-reduced-motion: no-preference) {
+    .phone { transition: transform .45s var(--ease-out-quart); }
+    .screens:has(a:is(:hover,:focus-visible)) .planning { transform: translate(-2%, -1%) rotate(-9deg); }
+    .screens:has(a:is(:hover,:focus-visible)) .calendar { transform: translate(2%, -3%) rotate(10deg); }
+  }
+  @media (max-width: 60rem) {
+    .identity { display: flex; align-items: center; gap: 1rem; }
+    .app-icon { width: clamp(3.4rem, 16vw, 4rem); }
+    h2 { margin-top: .25rem; font-size: 2.85rem; }
+    .tagline { font-size: 1rem; }
+    .actions { margin-top: 1.5rem; gap: .75rem; }
+  }
+  @media (max-width: 50rem) {
+    .capla { grid-template-columns: 100%; }
+    .project-copy { padding: 2rem clamp(1.35rem, 6vw, 3rem) 0; }
+    .summary { max-width: 34rem; }
+    .screens { width: 100%; margin-top: 1rem; aspect-ratio: 1.3; max-height: 26rem; }
+    .phones { max-width: 34rem; left: 50%; translate: -50%; }
+    .screens a:not([hidden]) { padding: 1rem; }
+  }
+</style>

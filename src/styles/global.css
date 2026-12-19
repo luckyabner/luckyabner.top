@@ -188,6 +188,12 @@ a, button {
 	.panel-empty { @apply text-subtext text-[.84375rem]; }
 }
 
+@media (max-width: 26rem) {
+	.site-header { gap: .25rem; }
+	.site-nav .nav-link { padding-inline: clamp(.45rem, 4vw - .35rem, .8rem); }
+	.brand-link, .brand-mark { width: clamp(3rem, 100vw - 17rem, 4.25rem); }
+}
+
 .site-footer {
 	@apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mt-8 pt-4 border-t border-border text-subtext text-[.78125rem];
 }
