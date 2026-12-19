@@ -3,7 +3,7 @@
 	"name": "abners-cyberhome",
 	"main": "./dist/_worker.js/index.js",
 	"compatibility_date": "2026-04-01",
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": ["nodejs_compat", "fetch_redirect_error"],
 	"routes": [
 		{
 			"pattern": "luckyabner.com",
