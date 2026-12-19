@@ -2,15 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "luckyabner.top" }],
-      "destination": "https://luckyabner.com/:path*",
+      "destination": "https://luckyabner.com/:path",
       "permanent": true
     },
     {
-      "source": "/:path*",
+      "source": "/:path(.*)",
       "has": [{ "type": "host", "value": "www.luckyabner.top" }],
-      "destination": "https://luckyabner.com/:path*",
+      "destination": "https://luckyabner.com/:path",
       "permanent": true
     }
   ]
